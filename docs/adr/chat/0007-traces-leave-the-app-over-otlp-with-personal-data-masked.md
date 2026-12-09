@@ -1,6 +1,6 @@
 # Traces leave the app over OTLP, with personal data masked by Presidio
 
-LiteLLM now traces every model call to the same Phoenix project, and the app's own spans leave only while support staff switch them on (chat ADR 0015), masked only while "Mask personal data in the app" is on (chat ADR 0018). What follows describes the app's spans.
+LiteLLM now traces every model call to the same Phoenix project, and the app's own spans leave only while support staff switch them on (chat ADR 0015), masked only while "Mask personal data in the app" is on (chat ADR 0018). What follows describes the app's spans. Besides them, triage records each review decision through Phoenix's own REST API (triage ADR 0007), which another OTLP backend would not take.
 
 The chat is traced from lesson 1, so the cost, the duration and the effect of a prompt change can be seen for each answer. Spring AI's Micrometer observations go through the OpenTelemetry bridge to an OTLP endpoint. The committed `compose.yaml` runs Arize Phoenix there: one container, no account, and its UI on the same port. The app knows only the OTLP endpoint, so any backend that accepts OTLP, Langfuse among them, takes the same spans with a different URL, the way LiteLLM keeps the provider out of the app (chat ADR 0002).
 

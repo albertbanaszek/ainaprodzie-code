@@ -12,13 +12,15 @@ import { useTranslation } from 'react-i18next'
  * plain text.
  *
  * `flush` drops the top margin, for an alert that opens its container rather
- * than following a form.
+ * than following a form. `lang` names the language of a sentence the server
+ * wrote, when it is not the page's.
  */
 export function ProblemText(props: {
   error: string | undefined
   onRetry?: () => void
   retrying?: boolean
   flush?: boolean
+  lang?: string
 }) {
   const { t } = useTranslation('common')
   if (props.error === undefined) return null
@@ -36,7 +38,7 @@ export function ProblemText(props: {
       py="10px"
       mt={props.flush ? undefined : '14px'}
     >
-      <Text role="alert" color="red.fg" fontSize="14px" flex="1 1 240px" minW="0">
+      <Text role="alert" lang={props.lang} color="red.fg" fontSize="14px" flex="1 1 240px" minW="0">
         {props.error}
       </Text>
       {props.onRetry !== undefined && (

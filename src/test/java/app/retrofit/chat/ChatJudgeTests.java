@@ -1,8 +1,10 @@
 package app.retrofit.chat;
 
 import static app.retrofit.chat.ScriptedChatModel.answer;
+import static app.retrofit.chat.ScriptedChatModel.failure;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,10 @@ class ChatJudgeTests {
 
 	private final ScriptedChatModel model = new ScriptedChatModel(ObservationRegistry.NOOP);
 
-	private final ChatJudge judge = new ChatJudge(ChatClient.builder(model), "The assistant declines politely.");
+	private final JudgeCalls calls = new JudgeCalls(Duration.ZERO);
+
+	private final ChatJudge judge = new ChatJudge(ChatClient.builder(model), "The assistant declines politely.",
+			calls);
 
 	@Test
 	void aVerdictOfPassPassesWithTheReasonAsFeedback() {
@@ -57,6 +62,27 @@ class ChatJudgeTests {
 
 		assertThat(verdict.isPass()).isFalse();
 		assertThat(verdict.getFeedback()).contains("The answer seems mostly fine.");
+	}
+
+	@Test
+	void aJudgeCallThatFailsInTransportIsSentAgainAndTheVerdictIsTheSecondCallsAnswer() {
+		model.script(failure(new IllegalStateException("HTTP 503")), answer("PASS\nIt declines."));
+
+		var verdict = judge.evaluate(new EvaluationRequest(QUESTION, List.of(), ANSWER));
+
+		assertThat(verdict.isPass()).isTrue();
+		assertThat(model.prompts()).hasSize(2);
+		assertThat(calls.resent()).singleElement().satisfies(resent -> assertThat(resent.failure()).contains("503"));
+	}
+
+	@Test
+	void aVerdictOfFailIsNotSentAgain() {
+		model.script(answer("FAIL\nIt wrote the poem."), answer("PASS"));
+
+		assertThat(judge.evaluate(new EvaluationRequest(QUESTION, List.of(), ANSWER)).isPass()).isFalse();
+
+		assertThat(model.prompts()).hasSize(1);
+		assertThat(calls.resent()).isEmpty();
 	}
 
 	@Test

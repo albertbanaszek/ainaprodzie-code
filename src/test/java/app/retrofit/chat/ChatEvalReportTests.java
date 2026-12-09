@@ -88,6 +88,37 @@ class ChatEvalReportTests {
 		assertThat(report.render()).contains("| failed: " + "x".repeat(300) + "… | 5 |");
 	}
 
+	@Test
+	void aCaseThatWasRunAgainIsNamedWithItsAttemptsAndTheReportSaysWhatTheRerunKept() {
+		report.prompts(PROMPTS, "chat-gemini", "judge-gemini");
+		report.passed("Case 16: a follow-up", spend(2));
+		report.reran(new EvalReruns.Rerun("Case 16: a follow-up", 2, true, List.of("the answer named RET-1015")));
+
+		assertThat(report.render())
+				.contains("1 of 1 cases passed")
+				.contains("- Case 16: a follow-up: passed on attempt 2 of 3. Attempt 1: the answer named RET-1015")
+				.contains("not a case run alone");
+	}
+
+	@Test
+	void aReportWithoutRerunsAndResendsHasNoSectionForThem() {
+		report.prompts(PROMPTS, "chat-gemini", "judge-gemini");
+		report.passed("Case 1: a customer asks in Polish", spend(2));
+
+		assertThat(report.render()).doesNotContain("Reruns").doesNotContain("sent again");
+	}
+
+	@Test
+	void aJudgeCallThatWasSentAgainIsNamedWithItsCase() {
+		report.prompts(PROMPTS, "chat-gemini", "judge-gemini");
+		report.passed("Case 4: declines politely", spend(2));
+		report.resent("Case 4: declines politely", List.of(new JudgeCalls.Resent(1, "HTTP 503")));
+
+		assertThat(report.render())
+				.contains("- Case 4: declines politely: a judge call was sent again after attempt 1 of 3 ended "
+						+ "without an answer: HTTP 503");
+	}
+
 	private static ChatEvalReport.Spend spend(int modelRequests) {
 		return new ChatEvalReport.Spend(modelRequests, 0, 0, 0, 0, BigDecimal.ZERO, Duration.ZERO);
 	}

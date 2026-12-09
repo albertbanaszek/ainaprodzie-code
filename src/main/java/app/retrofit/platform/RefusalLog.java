@@ -8,9 +8,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-/// The one log line for a refused request, shared by `ProblemDetailAdvice` and the security filter chain so the
-/// two cannot drift apart. The slug, the path and the principal name only: never the request body, the problem detail
-/// text or the query string. An anonymous caller is logged as `none`. Each caller picks the level.
+/// The one log line for a refused request, shared by `ProblemDetailAdvice`, `organization.CallerRefusedAdvice` and the
+/// security filter chain so they cannot drift apart. The slug, the path and the principal name only: never the request
+/// body, the problem detail text or the query string. An anonymous caller is logged as `none`. Each caller picks the
+/// level.
 public final class RefusalLog {
 
 	private RefusalLog() {

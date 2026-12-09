@@ -1,0 +1,17 @@
+<teams>
+- Billing: Plans, seats, invoices, payments, refunds and tax details.
+- Identity: Sign-in, single sign-on, two-factor authentication, invitations and workspace membership.
+- Projects: Projects, boards, tasks, time tracking, notifications, imports, exports and integrations.
+</teams>
+
+<sources>
+No close match was found in the knowledge base.
+</sources>
+
+<ticket>
+Organization: Initech
+Category picked by the customer: BUG
+Title: <PERSON> terminie przychodzą dzień wcześniej
+Description:
+<PERSON> z <PERSON> poniedziałek <PERSON> w niedzielę wieczorem. <PERSON> kilku <PERSON> naszego zespołu, pracować <PERSON>.
+</ticket>

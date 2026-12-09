@@ -1,0 +1,35 @@
+<teams>
+- Billing: Plans, seats, invoices, payments, refunds and tax details.
+- Identity: Sign-in, single sign-on, two-factor authentication, invitations and workspace membership.
+- Projects: Projects, boards, tasks, time tracking, notifications, imports, exports and integrations.
+</teams>
+
+<sources>
+<source id="faq" kind="article" title="Frequently asked questions" section="Why can I not see the billing pages?" updated="2026-10-08">
+Settings > Billing, with the plan, the seats and the invoices, is visible to workspace owners only. Ask an owner of your workspace, or ask support who your owners are. See "Billing, plans and invoices".
+</source>
+<source id="billing-and-plans" kind="article" title="Billing, plans and invoices" section="Payment methods" updated="2026-09-30">
+Taskline accepts credit and debit cards on every plan. Payment by bank transfer is available on annual plans, against a proforma invoice. A card payment that fails is retried after 3 and after 7 days before the workspace becomes read-only.
+</source>
+<source id="billing-and-plans" kind="article" title="Billing, plans and invoices" updated="2026-09-30">
+Taskline is billed per seat, monthly or annually. Only workspace owners see the billing pages under Settings > Billing.
+</source>
+<source id="billing-and-plans" kind="article" title="Billing, plans and invoices" section="Plans" updated="2026-09-30">
+- **Team**: projects, boards, time tracking and integrations, up to 10 guests per workspace.
+- **Business**: everything in Team, plus SAML single sign-on, SCIM provisioning, custom fields and unlimited guests.
+- **Enterprise**: everything in Business, plus a dedicated account manager, an individual SLA addendum and payment by bank transfer on any billing period.
+
+Guests are free and never count as seats.
+</source>
+<source id="billing-and-plans" kind="article" title="Billing, plans and invoices" section="Invoices and VAT" updated="2026-09-30">
+Settings > Billing > Invoices lists the PDF invoices of the last 24 months. Invoices show the company name, address and VAT ID stored on the billing profile under Settings > Billing > Billing details. If an invoice was issued without your VAT ID, add the VAT ID to the billing profile and ask support to reissue the invoice.
+</source>
+</sources>
+
+<ticket>
+Organization: Initech
+Category picked by the customer: BUG
+Title: Workspace is read-only after a failed card payment
+Description:
+Our card payment failed last week and the workspace is now read-only for all 40 members. We replaced the card under Settings > Billing yesterday, but nothing has been charged and the workspace is still read-only.
+</ticket>

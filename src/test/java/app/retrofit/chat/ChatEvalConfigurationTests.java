@@ -51,6 +51,22 @@ class ChatEvalConfigurationTests {
 			    litellm_params:
 			      model: gemini/gemini-3.5-flash
 			      api_key: os.environ/GEMINI_API_KEY
+			  - model_name: judge-anthropic
+			    litellm_params:
+			      model: anthropic/claude-sonnet-5-5
+			      api_key: os.environ/ANTHROPIC_API_KEY
+			  - model_name: triage
+			    litellm_params:
+			      model: gemini/gemini-3.5-flash-lite
+			      api_key: os.environ/GEMINI_API_KEY
+			  - model_name: triage-anthropic
+			    litellm_params:
+			      model: anthropic/claude-haiku-5-5
+			      api_key: os.environ/ANTHROPIC_API_KEY
+			router_settings:
+			  fallbacks:
+			    - chat-gemini: ['chat-bedrock']
+			    - triage: ['triage-anthropic']
 			""";
 
 	@Test
@@ -83,6 +99,47 @@ class ChatEvalConfigurationTests {
 	void anAliasWithTwoEntriesAnsweredByBothHasNothingToReport() {
 		assertThat(ChatEvalConfiguration.foreignAnswer(CONFIG, "judge-gemini",
 				List.of("gemini/gemini-3.8-flash", "gemini/gemini-3.5-flash"))).isNull();
+	}
+
+	@Test
+	void anAliasAnsweredByTheModelOfItsFallbackHasNothingToReportWhereFallbacksAreAllowed() {
+		assertThat(ChatEvalConfiguration.foreignAnswerAllowingFallbacks(CONFIG, "triage",
+				List.of("gemini/gemini-3.5-flash-lite", "anthropic/claude-haiku-5-5"))).isNull();
+	}
+
+	@Test
+	void aModelThatIsNeitherTheAliasNorItsFallbackIsReportedWithBothNamesEvenWhereFallbacksAreAllowed() {
+		assertThat(ChatEvalConfiguration.foreignAnswerAllowingFallbacks(CONFIG, "triage",
+				List.of("anthropic/claude-sonnet-5-5")))
+				.isEqualTo("triage was answered by anthropic/claude-sonnet-5-5; litellm/config.yaml names "
+						+ "gemini/gemini-3.5-flash-lite for it and anthropic/claude-haiku-5-5 for its fallbacks");
+	}
+
+	@Test
+	void anAliasWithoutAFallbackAnsweredByAnotherAliasesModelIsReportedWhereFallbacksAreAllowed() {
+		assertThat(ChatEvalConfiguration.foreignAnswerAllowingFallbacks(CONFIG, "judge-gemini",
+				List.of("anthropic/claude-haiku-5-5")))
+				.isEqualTo("judge-gemini was answered by anthropic/claude-haiku-5-5; litellm/config.yaml names "
+						+ "gemini/gemini-3.8-flash, gemini/gemini-3.5-flash for it and nothing for its fallbacks");
+	}
+
+	@Test
+	void theFallbackOfAnotherAliasIsNoFallbackOfThisOne() {
+		assertThat(ChatEvalConfiguration.foreignAnswerAllowingFallbacks(CONFIG, "triage",
+				List.of("bedrock/anthropic.claude-haiku-5-5")))
+				.isEqualTo("triage was answered by bedrock/anthropic.claude-haiku-5-5; litellm/config.yaml names "
+						+ "gemini/gemini-3.5-flash-lite for it and anthropic/claude-haiku-5-5 for its fallbacks");
+		assertThat(ChatEvalConfiguration.foreignAnswerAllowingFallbacks(CONFIG, "chat-gemini",
+				List.of("bedrock/anthropic.claude-haiku-5-5"))).isNull();
+	}
+
+	@Test
+	void totalsAddUpAndSayHowManyInputTokensWereReadFromTheCacheAndWrittenToIt() {
+		var total = new ChatEvalConfiguration.ModelRequestRecorder.Totals(2, 1000, 600, 100, 50)
+				.plus(new ChatEvalConfiguration.ModelRequestRecorder.Totals(1, 500, 400, 0, 20));
+
+		assertThat(total).hasToString(
+				"3 requests, 1500 input tokens of which 1000 read from the cache, 100 written to it, 70 output tokens");
 	}
 
 	@Test

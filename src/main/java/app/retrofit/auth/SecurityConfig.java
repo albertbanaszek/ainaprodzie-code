@@ -54,7 +54,9 @@ class SecurityConfig {
 						.requestMatchers("/api/chat/settings", "/api/chat/models").hasRole("SUPPORT")
 						.requestMatchers("/api/**").authenticated()
 						.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-						.requestMatchers("/actuator/**").authenticated()
+						// Whatever else the actuator exposes: the metrics hold every meter of the app, the model's token
+						// usage included.
+						.requestMatchers("/actuator/**").hasRole("SUPPORT")
 						// The final GET catch-all must stay broad: SPA deep links are arbitrary extension-less paths
 						// forwarded to /index.html, so a strict allowlist would break client-side routing. Everything
 						// sensitive (/api/**, /actuator/**) is matched by the earlier rules. /v3/api-docs is served

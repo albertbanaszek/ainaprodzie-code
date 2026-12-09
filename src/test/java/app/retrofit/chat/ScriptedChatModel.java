@@ -8,9 +8,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -31,11 +34,13 @@ import reactor.core.publisher.Flux;
 /// is sent. Each step of the script answers one model call. A step that calls a tool makes the chat client run that
 /// tool and call the model again with the result, so a script is typically a tool call, then an answer.
 ///
-/// The chat only streams, so `stream` replays the script, and an answer arrives word by word, as a model's would. The
-/// options are tool calling options, because the chat client attaches the tools, the tool context and its tool loop
-/// only to those. Each call is observed as Spring AI's models observe theirs, so the trace of a question has its model
-/// call spans.
-final class ScriptedChatModel implements ChatModel {
+/// The chat only streams, so `stream` replays the script, and an answer arrives word by word, as a model's would;
+/// triage calls without streaming, and `call` answers a step's chunks as one response. The options are tool calling
+/// options, because the chat client attaches the tools, the tool context and its tool loop only to those. Each call
+/// is observed as Spring AI's models observe theirs, so the trace of a question has its model call spans.
+///
+/// Public, with the steps triage scripts, for triage's tests: a context has one `ChatModel`, and this is it.
+public final class ScriptedChatModel implements ChatModel {
 
 	private static final DefaultChatModelObservationConvention CONVENTION = new DefaultChatModelObservationConvention();
 
@@ -43,7 +48,7 @@ final class ScriptedChatModel implements ChatModel {
 
 	/// One model call's response.
 	@FunctionalInterface
-	interface Step {
+	public interface Step {
 
 		Flux<ChatResponse> respond();
 
@@ -58,7 +63,7 @@ final class ScriptedChatModel implements ChatModel {
 	}
 
 	/// Replaces the script and forgets the prompts recorded so far.
-	void script(Step... steps) {
+	public void script(Step... steps) {
 		script.clear();
 		prompts.clear();
 		script.addAll(List.of(steps));
@@ -85,8 +90,14 @@ final class ScriptedChatModel implements ChatModel {
 	}
 
 	/// A step that answers `text`, streamed word by word.
-	static Step answer(String text) {
+	public static Step answer(String text) {
 		return () -> Flux.fromArray(text.split("(?<= )")).map(word -> response(new AssistantMessage(word)));
+	}
+
+	/// A step that answers `text` in one piece and reports the tokens it used, as a provider does.
+	public static Step answer(String text, int promptTokens, int completionTokens) {
+		var metadata = ChatResponseMetadata.builder().usage(new DefaultUsage(promptTokens, completionTokens)).build();
+		return () -> Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage(text))), metadata));
 	}
 
 	/// A step that answers in exactly these chunks, as a model may cut its answer anywhere.
@@ -103,12 +114,12 @@ final class ScriptedChatModel implements ChatModel {
 	}
 
 	/// A step whose model call fails with `failure`, as the client does on an HTTP error or a timeout.
-	static Step failure(RuntimeException failure) {
+	public static Step failure(RuntimeException failure) {
 		return () -> Flux.error(failure);
 	}
 
 	/// Runs `action` when the model is called, then answers as `step`: something that happens mid-stream.
-	static Step after(Runnable action, Step step) {
+	public static Step after(Runnable action, Step step) {
 		return () -> Flux.defer(() -> {
 			action.run();
 			return step.respond();
@@ -116,7 +127,7 @@ final class ScriptedChatModel implements ChatModel {
 	}
 
 	/// Every prompt the model was sent since the script was set, oldest first.
-	List<Prompt> prompts() {
+	public List<Prompt> prompts() {
 		return List.copyOf(prompts);
 	}
 
@@ -139,7 +150,23 @@ final class ScriptedChatModel implements ChatModel {
 
 	@Override
 	public ChatResponse call(Prompt prompt) {
-		throw new UnsupportedOperationException("The chat streams its answers");
+		prompts.add(prompt);
+		var step = script.poll();
+		if (step == null) {
+			throw new IllegalStateException("The script has no step left for model call " + prompts.size());
+		}
+		var context = ChatModelObservationContext.builder().prompt(prompt).provider("scripted").build();
+		return ChatModelObservationDocumentation.CHAT_MODEL_OPERATION
+				.observation(null, CONVENTION, () -> context, observations)
+				.observe(() -> {
+					var chunks = step.respond().collectList().block();
+					var text = chunks.stream().map(chunk -> chunk.getResult().getOutput().getText())
+							.collect(Collectors.joining());
+					var response = new ChatResponse(List.of(new Generation(new AssistantMessage(text))),
+							chunks.getLast().getMetadata());
+					context.setResponse(response);
+					return response;
+				});
 	}
 
 	@Override

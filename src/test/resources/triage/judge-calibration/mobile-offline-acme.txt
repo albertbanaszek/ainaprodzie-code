@@ -1,0 +1,36 @@
+<teams>
+- Billing: Plans, seats, invoices, payments, refunds and tax details.
+- Identity: Sign-in, single sign-on, two-factor authentication, invitations and workspace membership.
+- Projects: Projects, boards, tasks, time tracking, notifications, imports, exports and integrations.
+</teams>
+
+<sources>
+<source id="sla-acme-corp" kind="article" title="SLA addendum for Acme Corp" updated="2026-07-01">
+This addendum to the Taskline subscription agreement sets the support terms agreed with Acme Corp for the Business plan. Where it differs from the standard terms, the addendum applies.
+
+## First response
+
+Support answers every Acme Corp ticket with a first public response within 4 hours of its creation, around the clock, every day of the year. The time is measured from the ticket's creation to the first public comment by support staff.
+
+## Critical incidents
+
+For a critical ticket, support also calls Acme Corp's escalation contact within 1 hour and sends an update at least every 2 hours until the incident is resolved. Acme Corp's escalation contact is Una User, workspace owner, reachable at <PHONE_NUMBER> or <EMAIL_ADDRESS>.
+
+## Service credits
+
+If the first response deadline of a critical or high ticket is breached, Acme Corp receives a service credit of 5% of that month's subscription fee per breached ticket, up to 25% per month. Credits are applied to the next invoice automatically; Acme Corp does not have to claim them.
+
+## Reviews
+
+Support and Acme Corp review the month's tickets and deadlines in a call on the first Tuesday of each month.
+</source>
+No close match was found in the knowledge base.
+</sources>
+
+<ticket>
+Organization: Acme Corp
+Category picked by the customer: QUESTION
+Title: Can I use the mobile app offline?
+Description:
+I fly a lot. Can I read and edit my tasks in the mobile app without a connection? Just curious, no rush.
+</ticket>

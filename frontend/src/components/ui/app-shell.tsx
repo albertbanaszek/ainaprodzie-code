@@ -9,6 +9,7 @@ import { useChangeLanguage, useLogout, useSession } from '../../features/auth/us
 import { CHAT_PANEL_ID, ChatPanel } from '../../features/chat/chat-panel.tsx'
 import { CHAT_INPUT_ID, CHAT_SHORTCUT, isChatShortcut } from '../../features/chat/chat-shortcut.ts'
 import { ServiceFooter } from '../../features/meta/service-footer.tsx'
+import { useTriageCounts } from '../../features/triage/use-review-queue.ts'
 import type { AppLanguage } from '../../i18n/index.ts'
 import { AccountMenu, AccountSummary } from './account-menu.tsx'
 import { Lamp } from './lamp.tsx'
@@ -278,14 +279,20 @@ export function AppShell() {
 }
 
 /**
- * The app's two sections as tabs: tickets (the list, a ticket, a new ticket)
- * and the knowledge base. A section's own pages keep its tab current. On a
- * phone (`fill`) the tabs share the row's width.
+ * The app's sections as tabs: tickets (the list, a ticket, a new ticket), the knowledge base
+ * and, for support staff, the review queue, which carries the number of proposals awaiting
+ * review once there are any and whose section holds the triage modes page, linked from the queue's
+ * header, so the phone's row keeps its three tabs. A section's own pages keep its tab current. On a phone (`fill`) the
+ * tabs share the row's width.
  */
 function MainNav(props: { fill?: boolean }) {
   const { t } = useTranslation('common')
   const { t: tKnowledge } = useTranslation('knowledge')
+  const { t: tTriage } = useTranslation('triage')
   const { pathname } = useLocation()
+  const user = useSession().data
+  const support = user?.roles.includes('SUPPORT') === true
+  const awaitingReview = useTriageCounts(user?.id ?? '', support).data?.awaitingReview ?? 0
   const sections = [
     {
       to: '/',
@@ -297,6 +304,21 @@ function MainNav(props: { fill?: boolean }) {
       label: tKnowledge('nav'),
       current: pathname === '/knowledge' || pathname.startsWith('/knowledge/'),
     },
+    ...(support
+      ? [
+          {
+            to: '/review-queue',
+            label: tTriage('nav.title'),
+            // The tab is short for the phone's row; its name is the page's.
+            name:
+              awaitingReview > 0
+                ? tTriage('nav.label', { count: awaitingReview })
+                : tTriage('nav.empty'),
+            current: pathname === '/review-queue' || pathname === '/triage-modes',
+            count: awaitingReview,
+          },
+        ]
+      : []),
   ]
   return (
     // The tabs reach down to the header's bottom edge (on a wide header through
@@ -336,12 +358,30 @@ function MainNav(props: { fill?: boolean }) {
             flex="1"
             color="fg.muted"
             borderRadius="control"
-            fontSize="14px"
+            // Smaller and closer on a phone for support staff, whose three tabs share a row of 288px at 320.
+            fontSize={sections.length > 2 ? { base: '11px', sm: '14px' } : '14px'}
+            px={sections.length > 2 ? { base: '6px', sm: undefined } : undefined}
             fontWeight="semibold"
             _currentPage={{ color: 'fg' }}
           >
-            <RouterLink to={section.to} aria-current={section.current ? 'page' : undefined}>
+            <RouterLink
+              to={section.to}
+              aria-current={section.current ? 'page' : undefined}
+              aria-label={section.name}
+            >
               {section.label}
+              {section.count ? (
+                // Said by the link's name, not twice; the figure stays in the tab's colour, semibold.
+                <Text
+                  as="span"
+                  aria-hidden="true"
+                  fontFamily="mono"
+                  fontSize="12px"
+                  fontVariantNumeric="tabular-nums"
+                >
+                  {section.count}
+                </Text>
+              ) : null}
             </RouterLink>
           </Button>
         </Flex>

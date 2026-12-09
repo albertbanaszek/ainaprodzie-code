@@ -3,6 +3,7 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { focusManager } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { jsonResponse, renderRoutes, stubFetch } from '../../test/harness.tsx'
+import { ticketTriage, triageProposal } from '../triage/triage-fixtures.ts'
 import {
   AUTHOR_MAY,
   AUTHOR_MAY_WHEN_CLOSED,
@@ -455,6 +456,122 @@ describe('TicketPage', () => {
     renderAs('USER', [ticketDetails()])
     await openTicket()
     expect(screen.queryByRole('link', { name: 'Find similar in the knowledge base' })).toBeNull()
+  })
+
+  it("shows support staff the ticket's triage under its details, and a customer neither the panel nor a request for it", async () => {
+    const triage: [string, () => Response] = [
+      `${TICKET_URL}/triage`,
+      () => jsonResponse(ticketTriage()),
+    ]
+    const support = renderAs('SUPPORT', [ticketDetails()], [triage])
+    await openTicket()
+
+    const panel = await screen.findByRole('region', { name: 'Triage' })
+    const details = screen.getByRole('complementary', { name: 'Details' })
+    expect(details.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(panel).getByText('Awaiting review')).toBeTruthy()
+    expect(support.calls.some((call) => call.url === `${TICKET_URL}/triage`)).toBe(true)
+
+    cleanup()
+    vi.unstubAllGlobals()
+    const customer = renderAs('USER', [ticketDetails()], [triage])
+    await openTicket()
+    await screen.findByRole('complementary', { name: 'Details' })
+
+    expect(screen.queryByRole('region', { name: 'Triage' })).toBeNull()
+    expect(customer.calls.some((call) => call.url.includes('/triage'))).toBe(false)
+  })
+
+  it('reads the ticket again after a decision on its triage, which applied values to it and added to its history', async () => {
+    const decided = ticketTriage({
+      state: 'COMPLETED',
+      outcome: 'APPROVED',
+      proposal: triageProposal(),
+    })
+    let current = ticketTriage()
+    const { reads } = renderAs(
+      'SUPPORT',
+      [
+        ticketDetails(),
+        ticketDetails({ summary: ticketSummary({ category: 'QUESTION', status: 'IN_PROGRESS' }) }),
+      ],
+      [
+        [
+          `${TICKET_URL}/triage/approve`,
+          () => {
+            current = decided
+            return jsonResponse(decided)
+          },
+        ],
+        [`${TICKET_URL}/triage`, () => jsonResponse(current)],
+      ],
+    )
+    await openTicket()
+    const panel = within(await screen.findByRole('region', { name: 'Triage' }))
+
+    await userEvent.click(panel.getByRole('button', { name: 'Approve' }))
+
+    await waitFor(() => expect(reads()).toHaveLength(2))
+    expect(await panel.findByText('Approved')).toBeTruthy()
+  })
+
+  it("reads the ticket's triage again after a save of its facts, which may start the comparison of a shadow proposal", async () => {
+    const hidden = ticketTriage({
+      state: 'COMPLETED',
+      outcome: 'SHADOW',
+      proposal: null,
+      shadowProposal: true,
+    })
+    const compared = ticketTriage({
+      state: 'COMPLETED',
+      outcome: 'SHADOW',
+      shadowProposal: true,
+      proposal: triageProposal({ mode: 'SHADOW', reviewReasons: [] }),
+      personsValues: { category: 'BUG', priority: 'HIGH', team: 'Projects' },
+    })
+    const { calls } = renderAs(
+      'SUPPORT',
+      [ticketDetails(), ticketDetails({ summary: ticketSummary({ priority: 'HIGH' }) })],
+      [
+        [
+          `${TICKET_URL}/triage`,
+          () => jsonResponse(calls.some((call) => call.method === 'PATCH') ? compared : hidden),
+        ],
+      ],
+    )
+    await openTicket()
+    const panel = within(await screen.findByRole('region', { name: 'Triage' }))
+    expect(await panel.findByText('Kept in shadow')).toBeTruthy()
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Priority' }), 'HIGH')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await panel.findByText(/shown beside what a person decided/)).toBeTruthy()
+  })
+
+  it('reads the ticket again once its analysis ends, which applied a clear-cut proposal to it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    const answers = [
+      ticketTriage({ state: 'ANALYZING', proposal: null }),
+      ticketTriage({
+        state: 'COMPLETED',
+        outcome: 'APPLIED_AUTOMATICALLY',
+        proposal: triageProposal({ reviewReasons: [] }),
+      }),
+    ]
+    let read = 0
+    const { reads } = renderAs(
+      'SUPPORT',
+      [ticketDetails(), ticketDetails({ summary: ticketSummary({ priority: 'CRITICAL' }) })],
+      [[`${TICKET_URL}/triage`, () => jsonResponse(answers[Math.min(read++, answers.length - 1)])]],
+    )
+    await vi.waitFor(() => expect(screen.getByText('Analyzing')).toBeTruthy())
+    expect(reads()).toHaveLength(1)
+
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+
+    await vi.waitFor(() => expect(screen.getByText('Applied automatically')).toBeTruthy())
+    await vi.waitFor(() => expect(reads()).toHaveLength(2))
   })
 
   it('keeps the status chip and offers no Reply to support staff, nor to a customer support owes an answer', async () => {

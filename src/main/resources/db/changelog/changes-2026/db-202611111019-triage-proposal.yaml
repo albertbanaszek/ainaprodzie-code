@@ -1,0 +1,56 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611111019-triage-proposal
+      author: retrofit
+      context: schema
+      comment: >-
+        What one analysis proposed for a ticket, with the ticket's values it was made against and what the analysis
+        cost (triage ADR 0004, 0005 and 0006). A new analysis adds a row; earlier ones stay as history.
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE triage_proposal (
+                  id uuid PRIMARY KEY,
+                  ticket_id uuid NOT NULL REFERENCES triage_state (ticket_id) ON DELETE CASCADE,
+                  category text NOT NULL CONSTRAINT triage_proposal_category_check
+                      CHECK (category IN ('BUG', 'QUESTION', 'FEATURE_REQUEST')),
+                  priority text NOT NULL CONSTRAINT triage_proposal_priority_check
+                      CHECK (priority IN ('LOW', 'NORMAL', 'HIGH', 'CRITICAL')),
+                  team_id uuid NOT NULL REFERENCES team (id),
+                  rationale text NOT NULL CONSTRAINT triage_proposal_rationale_check CHECK (rationale <> ''),
+                  review_reasons text[] NOT NULL CONSTRAINT triage_proposal_review_reasons_check
+                      CHECK (review_reasons <@ ARRAY['INCOMPLETE_DESCRIPTION', 'AMBIGUOUS_CATEGORY',
+                          'SEVERAL_TEAMS_FIT', 'SUSPECTED_INJECTION', 'CRITICAL_PRIORITY', 'NO_CLOSE_MATCH']),
+                  analyzed_category text CONSTRAINT triage_proposal_analyzed_category_check
+                      CHECK (analyzed_category IN ('BUG', 'QUESTION', 'FEATURE_REQUEST')),
+                  analyzed_priority text NOT NULL CONSTRAINT triage_proposal_analyzed_priority_check
+                      CHECK (analyzed_priority IN ('LOW', 'NORMAL', 'HIGH', 'CRITICAL')),
+                  analyzed_team_id uuid REFERENCES team (id),
+                  prompt_version text NOT NULL,
+                  model_alias text NOT NULL,
+                  input_tokens integer NOT NULL CONSTRAINT triage_proposal_input_tokens_check CHECK (input_tokens >= 0),
+                  output_tokens integer NOT NULL
+                      CONSTRAINT triage_proposal_output_tokens_check CHECK (output_tokens >= 0),
+                  cost_usd numeric(12, 6) CONSTRAINT triage_proposal_cost_usd_check CHECK (cost_usd >= 0),
+                  trace_id text CONSTRAINT triage_proposal_trace_id_check CHECK (trace_id ~ '^[0-9a-f]{32}$'),
+                  created_at timestamptz NOT NULL
+              );
+
+              CREATE INDEX triage_proposal_ticket_idx ON triage_proposal (ticket_id, created_at DESC);
+              CREATE INDEX triage_proposal_team_idx ON triage_proposal (team_id);
+              CREATE INDEX triage_proposal_analyzed_team_idx ON triage_proposal (analyzed_team_id);
+
+              CREATE TABLE triage_proposal_source (
+                  proposal_id uuid NOT NULL REFERENCES triage_proposal (id) ON DELETE CASCADE,
+                  ordinal integer NOT NULL,
+                  source_kind text NOT NULL CONSTRAINT triage_proposal_source_kind_check
+                      CHECK (source_kind IN ('ARTICLE', 'TICKET')),
+                  source_id text NOT NULL,
+                  title text NOT NULL,
+                  PRIMARY KEY (proposal_id, ordinal)
+              );
+      rollback:
+        - sql:
+            sql: |
+              DROP TABLE triage_proposal_source;
+              DROP TABLE triage_proposal;

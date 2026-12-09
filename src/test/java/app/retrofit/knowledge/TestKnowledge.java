@@ -11,10 +11,11 @@ import org.jspecify.annotations.Nullable;
 import app.retrofit.knowledge.KnowledgeChunks.EmbeddedSection;
 import app.retrofit.knowledge.KnowledgeChunks.SourceKey;
 
-/// Chunks of one section each, stored for real under the configured embedding model, for the suites of other
-/// packages, the chat's among them; public for them. A test places its query with [#query], then each chunk at a
-/// distance from it: `away` is the second component of the chunk's vector `(1, away)` against the query's `(1, 0)`,
-/// so `0` is the query's own direction, `1` a cosine distance of about 0.29 and `10` far beyond any threshold.
+/// Chunks stored for real under the configured embedding model, one section each unless a test stores an article in
+/// full, for the suites of other packages, the chat's among them; public for them. A test places its query with
+/// [#query], then each chunk at a distance from it: `away` is the second component of the chunk's vector `(1, away)`
+/// against the query's `(1, 0)`, so `0` is the query's own direction, `1` a cosine distance of about 0.29 and `10`
+/// far beyond any threshold.
 ///
 /// The regular tests' [StubEmbeddingModel] embeds the query, and [#clear] removes what a test stored.
 public final class TestKnowledge {
@@ -49,6 +50,14 @@ public final class TestKnowledge {
 				List.of(new Source.Section(heading == null ? List.of() : List.of(heading), text))), away);
 	}
 
+	/// Stores an article of `collection` in full, cut at its headings as the import cuts it, with every section `away`
+	/// from the query.
+	public void articleIn(String collection, String id, Visibility visibility, String title, String markdown,
+			float away) {
+		store(new Source(SourceKind.ARTICLE, id, visibility, title, collection, UPDATED_ON,
+				ArticleSections.split(markdown)), away);
+	}
+
 	/// Stores the chunk of a resolved ticket of `organizationId`, and returns its id.
 	public UUID ticket(String reference, UUID organizationId, String title, String description, String resolution,
 			float away) {
@@ -71,8 +80,12 @@ public final class TestKnowledge {
 	}
 
 	private UUID store(Source source, float away) {
-		chunks.replace(source, "hash", false, List.of(new EmbeddedSection(source.sections().getFirst(), "Embedded.",
-				StubEmbeddingModel.vector(1, away))), embeddingModel, Instant.now());
+		chunks.replace(source, "hash", false,
+				source.sections()
+						.stream()
+						.map(section -> new EmbeddedSection(section, "Embedded.", StubEmbeddingModel.vector(1, away)))
+						.toList(),
+				embeddingModel, Instant.now());
 		var key = new SourceKey(source.kind(), source.id());
 		stored.add(key);
 		return key.chunkId(0);

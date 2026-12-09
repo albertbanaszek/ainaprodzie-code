@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611112059-dev-seed-triage-review
+      author: retrofit
+      context: dev
+      comment: >-
+        Five more demo tickets with their triage, so the review queue has content before a provider key is set: three
+        proposals awaiting review that carry every review reason, one applied automatically and one failed triage.
+        RET-1001 to RET-1050 stay as they were.
+      changes:
+        - sqlFile:
+            path: ../../seed/demo-data-triage.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
+      rollback:
+        - sql:
+            sql: |
+              DELETE FROM ticket_audit_entry
+              WHERE ticket_id IN ('00000000-0000-0000-0000-0000000d0051', '00000000-0000-0000-0000-0000000d0052',
+                  '00000000-0000-0000-0000-0000000d0053', '00000000-0000-0000-0000-0000000d0054',
+                  '00000000-0000-0000-0000-0000000d0055');
+
+              DELETE FROM ticket
+              WHERE id IN ('00000000-0000-0000-0000-0000000d0051', '00000000-0000-0000-0000-0000000d0052',
+                  '00000000-0000-0000-0000-0000000d0053', '00000000-0000-0000-0000-0000000d0054',
+                  '00000000-0000-0000-0000-0000000d0055');

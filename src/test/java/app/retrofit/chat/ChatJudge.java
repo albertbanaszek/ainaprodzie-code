@@ -36,20 +36,24 @@ final class ChatJudge implements Evaluator {
 
 	private final String criterion;
 
-	ChatJudge(ChatClient.Builder builder, String criterion) {
+	private final JudgeCalls calls;
+
+	ChatJudge(ChatClient.Builder builder, String criterion, JudgeCalls calls) {
 		this.chatClient = builder.build();
 		this.criterion = criterion;
+		this.calls = calls;
 	}
 
-	/// `request`'s user text is the question, its response content the answer to grade.
+	/// `request`'s user text is the question, its response content the answer to grade. A call that ends without an
+	/// answer is sent again (chat ADR 0025); a verdict never is.
 	@Override
 	public EvaluationResponse evaluate(EvaluationRequest request) {
-		var reply = chatClient.prompt()
+		var reply = calls.send(() -> chatClient.prompt()
 				.user(PROMPT.formatted(request.getUserText(), request.getResponseContent(), criterion))
 				.stream()
 				.content()
 				.collect(Collectors.joining())
-				.block();
+				.block());
 		var verdict = reply == null ? "" : reply.strip();
 		var firstWord = verdict.replaceFirst("^[^\\p{L}]+", "").split("[^\\p{L}]", 2)[0].toUpperCase(Locale.ROOT);
 		return new EvaluationResponse("PASS".equals(firstWord), "Judge: " + verdict, Map.of());

@@ -5,9 +5,11 @@ import { initReactI18next } from 'react-i18next'
 import chatEn from './en/chat.json'
 import commonEn from './en/common.json'
 import knowledgeEn from './en/knowledge.json'
+import triageEn from './en/triage.json'
 import chatPl from './pl/chat.json'
 import commonPl from './pl/common.json'
 import knowledgePl from './pl/knowledge.json'
+import triagePl from './pl/triage.json'
 
 // English is the default locale and Polish its translation. Every namespace of
 // every locale is registered here, at init, never by the feature that uses it
@@ -32,8 +34,8 @@ void i18n
       caches: ['localStorage'],
     },
     resources: {
-      en: { common: commonEn, chat: chatEn, knowledge: knowledgeEn },
-      pl: { common: commonPl, chat: chatPl, knowledge: knowledgePl },
+      en: { common: commonEn, chat: chatEn, knowledge: knowledgeEn, triage: triageEn },
+      pl: { common: commonPl, chat: chatPl, knowledge: knowledgePl, triage: triagePl },
     },
     interpolation: { escapeValue: false },
   })

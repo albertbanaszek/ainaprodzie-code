@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202612090605-triage-proposal-provider-model
+      author: retrofit
+      context: schema
+      comment: >-
+        The provider model that answered the analysis's last model call, as LiteLLM named it, so a fallback that
+        answered instead of the alias's own model shows on the proposal. A proposal stored before this change, the
+        demo data's included, has none.
+      changes:
+        - sql:
+            sql: ALTER TABLE triage_proposal ADD COLUMN provider_model text;
+      rollback:
+        - sql:
+            sql: ALTER TABLE triage_proposal DROP COLUMN provider_model;

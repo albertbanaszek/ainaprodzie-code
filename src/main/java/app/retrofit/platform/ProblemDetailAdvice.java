@@ -27,7 +27,8 @@ import jakarta.servlet.http.HttpServletRequest;
 ///
 /// Every refusal answered here is also logged once, here: see [#logRefusal]. Refusals written by the security
 /// filter chain (no session, a missing CSRF token) never reach this class and are logged by `SecurityConfig`
-/// through the same [RefusalLog].
+/// through the same [RefusalLog]. A caller that `organization.CallerLookup` refuses is answered ahead of this class by
+/// `organization.CallerRefusedAdvice`, which logs it through [RefusalLog] too.
 @RestControllerAdvice
 class ProblemDetailAdvice {
 

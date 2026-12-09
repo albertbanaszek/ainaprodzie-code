@@ -1,0 +1,43 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202612090620-triage-mode
+      author: retrofit
+      context: schema
+      comment: >-
+        The triage mode of an organization and the history of its changes (triage ADR 0009), and the mode a proposal
+        was made in. An organization without a row has the mode the code gives it. Every proposal stored before this
+        change was made as on lesson-4, so it gets automatic, and the column keeps that default for the seed files that
+        insert a proposal without naming a mode.
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE triage_mode (
+                  organization_id uuid PRIMARY KEY REFERENCES organization (id) ON DELETE CASCADE,
+                  mode text NOT NULL CONSTRAINT triage_mode_mode_check CHECK (mode IN ('REVIEW', 'AUTOMATIC')),
+                  created_at timestamptz NOT NULL,
+                  updated_at timestamptz NOT NULL
+              );
+
+              CREATE TABLE triage_mode_change (
+                  id uuid PRIMARY KEY,
+                  organization_id uuid NOT NULL REFERENCES organization (id) ON DELETE CASCADE,
+                  changed_by uuid NOT NULL REFERENCES app_user (id),
+                  changed_at timestamptz NOT NULL,
+                  mode_before text NOT NULL CONSTRAINT triage_mode_change_before_check
+                      CHECK (mode_before IN ('REVIEW', 'AUTOMATIC')),
+                  mode_after text NOT NULL CONSTRAINT triage_mode_change_after_check
+                      CHECK (mode_after IN ('REVIEW', 'AUTOMATIC'))
+              );
+
+              CREATE INDEX triage_mode_change_changed_at_idx ON triage_mode_change (changed_at DESC, id);
+              CREATE INDEX triage_mode_change_organization_idx ON triage_mode_change (organization_id);
+              CREATE INDEX triage_mode_change_changed_by_idx ON triage_mode_change (changed_by);
+
+              ALTER TABLE triage_proposal ADD COLUMN mode text NOT NULL DEFAULT 'AUTOMATIC'
+                  CONSTRAINT triage_proposal_mode_check CHECK (mode IN ('REVIEW', 'AUTOMATIC'));
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE triage_proposal DROP COLUMN mode;
+              DROP TABLE triage_mode_change;
+              DROP TABLE triage_mode;

@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611112045-triage-review-indexes
+      author: retrofit
+      context: schema
+      runInTransaction: false
+      comment: >-
+        The review queue and its counts read the states awaiting review and the failed ones, a few among every ticket
+        ever raised, and the new foreign keys get their indexes. Built concurrently, which cannot run inside a
+        transaction, so the worker can write states and proposals while they build.
+      changes:
+        - sql:
+            sql: |
+              CREATE INDEX CONCURRENTLY triage_state_awaiting_review_idx ON triage_state (ticket_id)
+                  WHERE state = 'AWAITING_REVIEW';
+              CREATE INDEX CONCURRENTLY triage_state_failed_idx ON triage_state (updated_at) WHERE state = 'FAILED';
+              CREATE INDEX CONCURRENTLY triage_state_reviewer_idx ON triage_state (reviewer_id);
+              CREATE INDEX CONCURRENTLY triage_proposal_decided_by_idx ON triage_proposal (decided_by);
+              CREATE INDEX CONCURRENTLY triage_proposal_final_team_idx ON triage_proposal (final_team_id);
+      rollback:
+        - sql:
+            sql: |
+              DROP INDEX CONCURRENTLY triage_state_awaiting_review_idx;
+              DROP INDEX CONCURRENTLY triage_state_failed_idx;
+              DROP INDEX CONCURRENTLY triage_state_reviewer_idx;
+              DROP INDEX CONCURRENTLY triage_proposal_decided_by_idx;
+              DROP INDEX CONCURRENTLY triage_proposal_final_team_idx;

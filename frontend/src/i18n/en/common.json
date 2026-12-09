@@ -59,6 +59,11 @@
   "dialog": {
     "close": "Close dialog"
   },
+  "pager": {
+    "range": "{{from}}–{{to}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next"
+  },
   "tickets": {
     "title": "Tickets",
     "search": {
@@ -140,9 +145,6 @@
       "noneCustomer": "Your organization has not raised a ticket yet.",
       "clearSearch": "Clear search"
     },
-    "range": "{{from}}–{{to}} of {{total}}",
-    "previous": "Previous",
-    "next": "Next",
     "slaBreached": "SLA breached",
     "desk": {
       "label": "Across all tickets:",

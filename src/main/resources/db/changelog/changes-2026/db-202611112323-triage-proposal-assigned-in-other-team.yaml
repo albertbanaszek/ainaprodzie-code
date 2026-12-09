@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611112323-triage-proposal-assigned-in-other-team
+      author: retrofit
+      context: schema
+      comment: >-
+        A proposal that would move an assigned ticket to another team waits for a person (triage ADR 0005), which is
+        one more review reason.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE triage_proposal DROP CONSTRAINT triage_proposal_review_reasons_check;
+
+              ALTER TABLE triage_proposal
+                  ADD CONSTRAINT triage_proposal_review_reasons_check
+                      CHECK (review_reasons <@ ARRAY['INCOMPLETE_DESCRIPTION', 'AMBIGUOUS_CATEGORY',
+                          'SEVERAL_TEAMS_FIT', 'SUSPECTED_INJECTION', 'CRITICAL_PRIORITY', 'NO_CLOSE_MATCH',
+                          'ASSIGNED_IN_OTHER_TEAM']);
+      rollback:
+        - sql:
+            sql: |
+              UPDATE triage_proposal
+              SET review_reasons = array_remove(review_reasons, 'ASSIGNED_IN_OTHER_TEAM')
+              WHERE 'ASSIGNED_IN_OTHER_TEAM' = ANY (review_reasons);
+
+              ALTER TABLE triage_proposal DROP CONSTRAINT triage_proposal_review_reasons_check;
+
+              ALTER TABLE triage_proposal
+                  ADD CONSTRAINT triage_proposal_review_reasons_check
+                      CHECK (review_reasons <@ ARRAY['INCOMPLETE_DESCRIPTION', 'AMBIGUOUS_CATEGORY',
+                          'SEVERAL_TEAMS_FIT', 'SUSPECTED_INJECTION', 'CRITICAL_PRIORITY', 'NO_CLOSE_MATCH']);

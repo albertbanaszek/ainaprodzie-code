@@ -1,0 +1,52 @@
+<teams>
+- Billing: Plans, seats, invoices, payments, refunds and tax details.
+- Identity: Sign-in, single sign-on, two-factor authentication, invitations and workspace membership.
+- Projects: Projects, boards, tasks, time tracking, notifications, imports, exports and integrations.
+</teams>
+
+<sources>
+<source id="sla-globex" kind="article" title="SLA addendum for Globex" updated="2026-06-15">
+This addendum to the Taskline subscription agreement sets the support terms agreed with Globex. Where it differs from the standard terms, the addendum applies.
+
+## First response
+
+Support answers every Globex ticket with a first public response within 8 hours of its creation, around the clock, every day of the year. The time is measured from the ticket's creation to the first public comment by support staff.
+
+## Critical incidents
+
+A critical Globex ticket gets an update at least every 4 hours until it is resolved. Sign-in problems through Globex's ADFS are treated as critical when more than ten Globex members cannot sign in. Globex's escalation contact is <PERSON>, workspace owner, at <EMAIL_ADDRESS> or <PHONE_NUMBER>.
+
+## Service credits
+
+If the first response deadline of a critical ticket is breached, Globex receives a service credit of 3% of that month's subscription fee per breached ticket, up to 15% per month, on request within 30 days.
+
+## Reviews
+
+Support and Globex review the quarter's tickets in a call in the first week of each quarter. Globex's subscription renews every year on 1 November.
+</source>
+<source id="import-and-export" kind="article" title="Importing and exporting data" section="Exporting tasks to CSV" updated="2026-08-18">
+Export > CSV exports the tasks of a project, or of a saved filter, with their comments. The file is encoded as UTF-8, so titles and comments keep characters such as Polish letters and emoji. Exports of more than 10,000 tasks are sent by email as a download link.
+</source>
+<source id="RET-1022" kind="resolved ticket" title="CSV export shows garbled characters" updated="2026-11-23">
+Exported CSV files have broken characters in some task titles and comments, for example "Ä‡" instead of "ć". It also happens with emoji.
+
+Resolution: Bug: the exporter split multi-byte characters at 4096-byte buffer boundaries. Fixed in release 4.11.3, re-export the files.
+</source>
+<source id="import-and-export" kind="article" title="Importing and exporting data" section="Opening a CSV export in Excel" updated="2026-08-18">
+Taskline exports CSV in one format only, plain UTF-8 without a byte order mark. There is no separate export for Excel. When the file is opened in Excel with a double click, Excel guesses the encoding and Polish letters show up as "Ä…" or "Å‚". Open the file through Data > From Text/CSV instead and choose "65001: Unicode (UTF-8)" as the file origin.
+</source>
+<source id="time-tracking" kind="article" title="Time tracking and reports" section="Exporting time entries" updated="2026-10-12">
+Reports > Time > Export downloads the entries of the selected period as CSV, one entry per row with the person, task, project, date, duration in hours and note. Billable time can be filtered with the Billable tag.
+</source>
+<source id="import-and-export" kind="article" title="Importing and exporting data" section="Importing a CSV file" updated="2026-08-18">
+Import > CSV takes a file with one task per row. The first row names the columns; Title is required, and Description, Assignee (by email), Due date (YYYY-MM-DD), Status and Tags are optional. A preview shows the first 20 rows before anything is created, and an import can be undone within 24 hours from the import history.
+</source>
+</sources>
+
+<ticket>
+Organization: Globex
+Category picked by the customer: QUESTION
+Title: Eksport zadań do CSV
+Description:
+Chcemy co miesiąc eksportować zadania jednego projektu do CSV <PERSON>. <PERSON> to zrobić i czy polskie znaki w tytułach będą poprawne? To <PERSON>.
+</ticket>

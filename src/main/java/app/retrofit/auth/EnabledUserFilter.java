@@ -21,19 +21,19 @@ import tools.jackson.databind.json.JsonMapper;
 
 import app.retrofit.platform.ProblemException;
 
-/// Re-checks the signed-in user's row on every `/api` request, so disabling or deleting a user ends their live
-/// sessions at once rather than at the idle timeout. A missing or disabled user loses the session and gets the same 401
-/// `auth/unauthenticated` as a caller without one: the exception reaches the entry point through
+/// Re-checks the signed-in user's row on every `/api` and `/actuator` request, so disabling or deleting a user ends
+/// their live sessions at once rather than at the idle timeout. A missing or disabled user loses the session and gets
+/// the same 401 `auth/unauthenticated` as a caller without one: the exception reaches the entry point through
 /// `ExceptionTranslationFilter`, which is why this filter sits before `AuthorizationFilter`.
 ///
 /// Paths are matched like the authorization rules and Spring MVC match them, on the decoded path, so an encoded
 /// `/%61pi/...` cannot slip past. Login and logout are skipped: login replaces the session anyway, and logout must
-/// stay an idempotent 204. The public `GET /api/meta` is skipped too.
+/// stay an idempotent 204. The public `GET /api/meta` and `/actuator/health` are skipped too.
 final class EnabledUserFilter extends OncePerRequestFilter {
 
 	private static final Logger log = LoggerFactory.getLogger(EnabledUserFilter.class);
 
-	private final RequestMatcher api;
+	private final RequestMatcher checked;
 
 	private final RequestMatcher skipped;
 
@@ -46,14 +46,15 @@ final class EnabledUserFilter extends OncePerRequestFilter {
 	EnabledUserFilter(JdbcUserRepository users, JsonMapper json, PathPatternRequestMatcher.Builder paths) {
 		this.users = users;
 		this.json = json;
-		this.api = paths.matcher("/api/**");
+		this.checked = new OrRequestMatcher(paths.matcher("/api/**"), paths.matcher("/actuator/**"));
 		this.skipped = new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/api/auth/login"),
-				paths.matcher(HttpMethod.POST, "/api/auth/logout"), paths.matcher(HttpMethod.GET, "/api/meta"));
+				paths.matcher(HttpMethod.POST, "/api/auth/logout"), paths.matcher(HttpMethod.GET, "/api/meta"),
+				paths.matcher("/actuator/health"), paths.matcher("/actuator/health/**"));
 	}
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return !this.api.matches(request) || this.skipped.matches(request);
+		return !this.checked.matches(request) || this.skipped.matches(request);
 	}
 
 	@Override

@@ -1,0 +1,65 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202612090658-triage-shadow
+      author: retrofit
+      context: schema
+      comment: >-
+        The triage mode gets the value shadow, between stopped and review, and a completed triage gets the outcome
+        shadow (triage ADR 0009 and 0010). An organization without a row is in shadow now, which the code decides, so
+        no row changes: the proposals and the modes stored before keep the mode they have.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE triage_mode DROP CONSTRAINT triage_mode_mode_check;
+              ALTER TABLE triage_mode ADD CONSTRAINT triage_mode_mode_check
+                  CHECK (mode IN ('STOPPED', 'SHADOW', 'REVIEW', 'AUTOMATIC'));
+
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_before_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_before_check
+                  CHECK (mode_before IN ('STOPPED', 'SHADOW', 'REVIEW', 'AUTOMATIC'));
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_after_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_after_check
+                  CHECK (mode_after IN ('STOPPED', 'SHADOW', 'REVIEW', 'AUTOMATIC'));
+
+              ALTER TABLE triage_ceiling DROP CONSTRAINT triage_ceiling_mode_check;
+              ALTER TABLE triage_ceiling ADD CONSTRAINT triage_ceiling_mode_check
+                  CHECK (mode IN ('STOPPED', 'SHADOW', 'REVIEW', 'AUTOMATIC'));
+
+              ALTER TABLE triage_proposal DROP CONSTRAINT triage_proposal_mode_check;
+              ALTER TABLE triage_proposal ADD CONSTRAINT triage_proposal_mode_check
+                  CHECK (mode IN ('STOPPED', 'SHADOW', 'REVIEW', 'AUTOMATIC'));
+
+              ALTER TABLE triage_state DROP CONSTRAINT triage_state_outcome_check;
+              ALTER TABLE triage_state ADD CONSTRAINT triage_state_outcome_check
+                  CHECK (outcome IN ('APPLIED_AUTOMATICALLY', 'APPROVED', 'CORRECTED', 'DISMISSED', 'OVERRIDDEN',
+                                     'SHADOW'));
+      rollback:
+        - sql:
+            sql: |
+              DELETE FROM triage_state WHERE outcome = 'SHADOW';
+              DELETE FROM triage_proposal WHERE mode = 'SHADOW';
+              ALTER TABLE triage_state DROP CONSTRAINT triage_state_outcome_check;
+              ALTER TABLE triage_state ADD CONSTRAINT triage_state_outcome_check
+                  CHECK (outcome IN ('APPLIED_AUTOMATICALLY', 'APPROVED', 'CORRECTED', 'DISMISSED', 'OVERRIDDEN'));
+
+              ALTER TABLE triage_proposal DROP CONSTRAINT triage_proposal_mode_check;
+              ALTER TABLE triage_proposal ADD CONSTRAINT triage_proposal_mode_check
+                  CHECK (mode IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+
+              DELETE FROM triage_ceiling WHERE mode = 'SHADOW';
+              ALTER TABLE triage_ceiling DROP CONSTRAINT triage_ceiling_mode_check;
+              ALTER TABLE triage_ceiling ADD CONSTRAINT triage_ceiling_mode_check
+                  CHECK (mode IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+
+              DELETE FROM triage_mode_change WHERE mode_before = 'SHADOW' OR mode_after = 'SHADOW';
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_after_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_after_check
+                  CHECK (mode_after IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_before_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_before_check
+                  CHECK (mode_before IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+
+              DELETE FROM triage_mode WHERE mode = 'SHADOW';
+              ALTER TABLE triage_mode DROP CONSTRAINT triage_mode_mode_check;
+              ALTER TABLE triage_mode ADD CONSTRAINT triage_mode_mode_check
+                  CHECK (mode IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));

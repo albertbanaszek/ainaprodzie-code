@@ -1,0 +1,60 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202612090632-triage-ceiling-and-stopped
+      author: retrofit
+      context: schema
+      comment: >-
+        The triage mode gets the value stopped, below review, and one ceiling for the whole app caps the mode of every
+        organization (triage ADR 0009). The ceiling is a table of at most one row, and no row means the default,
+        automatic, so the dev and demo data need none. A change of the ceiling is a row of the history of mode changes
+        that names no organization. No proposal is ever made in stopped, so its constraint widens for the sake of the
+        ladder only.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE triage_mode DROP CONSTRAINT triage_mode_mode_check;
+              ALTER TABLE triage_mode ADD CONSTRAINT triage_mode_mode_check
+                  CHECK (mode IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_before_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_before_check
+                  CHECK (mode_before IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_after_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_after_check
+                  CHECK (mode_after IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+              ALTER TABLE triage_mode_change ALTER COLUMN organization_id DROP NOT NULL;
+
+              ALTER TABLE triage_proposal DROP CONSTRAINT triage_proposal_mode_check;
+              ALTER TABLE triage_proposal ADD CONSTRAINT triage_proposal_mode_check
+                  CHECK (mode IN ('STOPPED', 'REVIEW', 'AUTOMATIC'));
+
+              CREATE TABLE triage_ceiling (
+                  singleton boolean PRIMARY KEY DEFAULT true CONSTRAINT triage_ceiling_singleton_check CHECK (singleton),
+                  mode text NOT NULL CONSTRAINT triage_ceiling_mode_check
+                      CHECK (mode IN ('STOPPED', 'REVIEW', 'AUTOMATIC')),
+                  created_at timestamptz NOT NULL,
+                  updated_at timestamptz NOT NULL
+              );
+      rollback:
+        - sql:
+            sql: |
+              DROP TABLE triage_ceiling;
+
+              DELETE FROM triage_mode_change WHERE organization_id IS NULL OR mode_before = 'STOPPED'
+                  OR mode_after = 'STOPPED';
+              ALTER TABLE triage_mode_change ALTER COLUMN organization_id SET NOT NULL;
+              DELETE FROM triage_mode WHERE mode = 'STOPPED';
+
+              ALTER TABLE triage_proposal DROP CONSTRAINT triage_proposal_mode_check;
+              ALTER TABLE triage_proposal ADD CONSTRAINT triage_proposal_mode_check
+                  CHECK (mode IN ('REVIEW', 'AUTOMATIC'));
+
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_after_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_after_check
+                  CHECK (mode_after IN ('REVIEW', 'AUTOMATIC'));
+              ALTER TABLE triage_mode_change DROP CONSTRAINT triage_mode_change_before_check;
+              ALTER TABLE triage_mode_change ADD CONSTRAINT triage_mode_change_before_check
+                  CHECK (mode_before IN ('REVIEW', 'AUTOMATIC'));
+
+              ALTER TABLE triage_mode DROP CONSTRAINT triage_mode_mode_check;
+              ALTER TABLE triage_mode ADD CONSTRAINT triage_mode_mode_check CHECK (mode IN ('REVIEW', 'AUTOMATIC'));

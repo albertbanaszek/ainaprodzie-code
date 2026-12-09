@@ -17,9 +17,9 @@ import org.yaml.snakeyaml.Yaml;
 class FallbackModelsTests {
 
 	@Test
-	void geminiFallsBackToAnthropicAndChaosToGemini() throws IOException {
+	void geminiFallsBackToAnthropicChaosToGeminiAndTriageToItsAnthropicAlias() throws IOException {
 		assertThat(fallbacks()).isEqualTo(Map.of("chat-gemini", List.of("chat-anthropic"), "chat-chaos",
-				List.of("chat-gemini")));
+				List.of("chat-gemini"), "triage", List.of("triage-anthropic")));
 	}
 
 	/// LiteLLM starts with a fallback that names no alias and fails the question only when it falls back.

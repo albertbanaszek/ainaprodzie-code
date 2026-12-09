@@ -66,6 +66,10 @@ _Avoid_: Denial, rejection, error
 A new ticket, a close, a public comment or an internal note that the chat has prepared at a person's request; it happens only once that same person confirms it.
 _Avoid_: Draft, pending operation, suggestion
 
+**Escalation**:
+Handing a ticket to engineering, finance or a team lead under the support handbook's rules.
+_Avoid_: Hand-off, transfer
+
 ## Status
 
 **Waiting for customer**:
@@ -99,7 +103,7 @@ Who may read an article: everyone (public), support staff only (internal), or on
 _Avoid_: Access level, permission, scope
 
 **Audience**:
-The readers a search of the knowledge base is made for: support staff, or the customers of one organization.
+The readers the knowledge base is searched or read for: support staff, support staff working on one organization's ticket, or the customers of one organization.
 _Avoid_: Viewer, reader, user
 
 **Source**:
@@ -127,6 +131,10 @@ _Avoid_: Outdated article, deprecated article, old version
 **SLA**:
 The time an organization is allowed to wait for the first response on each of its tickets, measured continuously, 24/7.
 _Avoid_: Response time, target
+
+**SLA addendum**:
+An article that sets the support terms agreed with one organization where they differ from the standard ones, such as a stricter priority rule or an escalation contact; only that organization's customers and support staff may read it.
+_Avoid_: Contract, custom SLA, individual SLA
 
 **First response**:
 The first public comment by support staff on a ticket.
@@ -177,3 +185,73 @@ _Avoid_: Role prompt, prompt template
 **Chat actions**:
 The changes the chat makes to tickets for the person asking: assignments, made at once, and proposed actions, made once that person confirms them. Support staff can stop them; while they are stopped, the chat still reads tickets and answers.
 _Avoid_: Chat writes, agent actions
+
+## Triage
+
+**Triage**:
+The analysis of a newly raised ticket that proposes its category, priority and team.
+_Avoid_: Classification, routing, sorting
+
+**Triage state**:
+Where a ticket's triage stands: pending analysis, analyzing, awaiting review, completed or failed; apart from the ticket's status.
+_Avoid_: Triage status
+
+**Triage proposal**:
+The category, priority and team a triage proposes for a ticket, with its rationale and sources.
+_Avoid_: Suggestion, prediction, proposed action
+
+**Triage mode**:
+How far triage reaches for an organization: stopped, shadow, review or automatic, in that order.
+_Avoid_: Kill switch, dry run, rollout stage
+
+**Triage ceiling**:
+The highest triage mode any organization works in; the lower of an organization's mode and the ceiling applies.
+_Avoid_: Global mode, master switch
+
+**Applying mode**:
+The lower of an organization's triage mode and the triage ceiling: the mode its tickets are actually triaged in.
+_Avoid_: Effective mode, current mode, resulting mode
+
+**Clear-cut proposal**:
+A triage proposal with no review reason, applied to the ticket without a person in automatic mode.
+_Avoid_: Confident proposal, auto-approved proposal
+
+**Review reason**:
+Why a triage proposal waits for a person: a doubt the triage raised about the ticket, a critical priority, no close match, or an assignee in another team than the proposed one.
+_Avoid_: Escalation reason, flag
+
+**Review**:
+Support staff's decision on a triage proposal: approve it, correct it, or dismiss it.
+_Avoid_: Approval, moderation, rejection
+
+**Review queue**:
+The triage proposals awaiting review, the one that has waited longest first.
+_Avoid_: Approval queue, inbox, backlog
+
+**Reviewer**:
+The support staff member who took a triage proposal for review.
+_Avoid_: Approver, owner
+
+**Time awaiting review**:
+The time since a triage proposal began waiting for review.
+_Avoid_: Waiting time, queue time
+
+**Triage outcome**:
+How a completed triage ended: its proposal was applied automatically, approved, corrected, dismissed, overridden or kept in shadow.
+_Avoid_: Result, resolution
+
+**Overridden proposal**:
+A triage proposal discarded because a person changed the ticket's category, priority or team, or resolved or closed it, after the analysis.
+_Avoid_: Superseded proposal, stale proposal
+
+**Shadow proposal**:
+A triage proposal kept only to be compared with what a person decided; never applied and never in the review queue.
+_Avoid_: Dry-run proposal, silent proposal
+
+**Person's values**:
+The category, priority and team a ticket has right after a person first gives it a team; what a shadow proposal is compared with. The triage account is not a person.
+_Avoid_: Human values, ground truth
+
+**Agreement**:
+The share of compared shadow proposals whose category, priority or team equals the person's.
+_Avoid_: Accuracy, match rate

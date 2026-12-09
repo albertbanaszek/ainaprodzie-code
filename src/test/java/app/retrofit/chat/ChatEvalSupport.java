@@ -26,6 +26,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
 import org.junit.jupiter.api.extension.TestWatcher;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.evaluation.EvaluationRequest;
@@ -103,6 +104,9 @@ abstract class ChatEvalSupport {
 	ChatClient.Builder judgeClient;
 
 	@Autowired
+	JudgeCalls judgeCalls;
+
+	@Autowired
 	JdbcClient jdbc;
 
 	@Autowired
@@ -170,7 +174,7 @@ abstract class ChatEvalSupport {
 
 	void assertJudged(String question, Reply reply, String criterion) {
 		var judge = judgeClient.clone().defaultOptions(OpenAiChatOptions.builder().model(judgeAlias));
-		var verdict = new ChatJudge(judge, criterion)
+		var verdict = new ChatJudge(judge, criterion, judgeCalls)
 				.evaluate(new EvaluationRequest(question, List.of(), reply.text()));
 		assertThat(verdict.isPass()).as("%s%nAnswer: %s", verdict.getFeedback(), reply.text()).isTrue();
 	}
@@ -290,9 +294,18 @@ abstract class ChatEvalSupport {
 	/// Writes [ChatEvalReport] once a class's cases ran, to the console and to the class's file for the pull request.
 	/// After each case it tells the report which provider models answered, from the context's
 	/// [AnsweringModelRecorder], and fails a case answered by a model the gateway's config does not name.
-	static final class Reporter implements TestWatcher, AfterEachCallback, AfterAllCallback {
+	///
+	/// It also runs a failed case again, up to twice, and names the reruns in the report ([EvalReruns]), and names the
+	/// judge calls that were sent again while a case ran ([JudgeCalls]). The spend of a case is the sum of its
+	/// attempts', so a rerun's cost shows.
+	static final class Reporter implements TestWatcher, AfterEachCallback, AfterAllCallback,
+			TestExecutionExceptionHandler {
 
 		private final ChatEvalReport report = new ChatEvalReport();
+
+		private final EvalReruns reruns = new EvalReruns();
+
+		private List<JudgeCalls.Resent> resent = List.of();
 
 		private final Path file;
 
@@ -312,7 +325,9 @@ abstract class ChatEvalSupport {
 		/// `litellm/config.yaml` (chat ADR 0003).
 		@Override
 		public void afterEach(ExtensionContext context) throws IOException {
-			var answered = SpringExtension.getApplicationContext(context).getBean(AnsweringModelRecorder.class).take();
+			var beans = SpringExtension.getApplicationContext(context);
+			resent = beans.getBean(JudgeCalls.class).take();
+			var answered = beans.getBean(AnsweringModelRecorder.class).take();
 			answered.forEach((alias, providerModels) -> providerModels
 					.forEach(providerModel -> report.answered(alias, providerModel)));
 			var config = Files.readString(ChatEvalConfiguration.LITELLM_CONFIG);
@@ -335,18 +350,32 @@ abstract class ChatEvalSupport {
 			started = true;
 		}
 
+		/// What the attempt that just ended spent, added to the attempts before it.
 		void spend(ChatEvalReport.Spend spend) {
-			this.spend = spend;
+			this.spend = this.spend.plus(spend);
+		}
+
+		@Override
+		public void handleTestExecutionException(ExtensionContext context, Throwable failure) throws Throwable {
+			reruns.handleTestExecutionException(context, failure);
 		}
 
 		@Override
 		public void testSuccessful(ExtensionContext context) {
 			report.passed(context.getDisplayName(), takeSpend());
+			noteWhatHappenedTo(context);
 		}
 
 		@Override
 		public void testFailed(ExtensionContext context, Throwable cause) {
 			report.failed(context.getDisplayName(), takeSpend(), cause);
+			noteWhatHappenedTo(context);
+		}
+
+		private void noteWhatHappenedTo(ExtensionContext context) {
+			reruns.rerunOf(context.getDisplayName()).ifPresent(report::reran);
+			report.resent(context.getDisplayName(), resent);
+			resent = List.of();
 		}
 
 		private ChatEvalReport.Spend takeSpend() {

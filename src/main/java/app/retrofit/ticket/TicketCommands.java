@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,16 +64,20 @@ public class TicketCommands {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	TicketCommands(JdbcTicketRepository tickets, CallerLookup callers, TicketQueries queries,
-			IdempotencyKeys idempotencyKeys, Clock clock) {
+			IdempotencyKeys idempotencyKeys, Clock clock, ApplicationEventPublisher events) {
 		this.tickets = tickets;
 		this.callers = callers;
 		this.queries = queries;
 		this.idempotencyKeys = idempotencyKeys;
 		this.clock = clock;
+		this.events = events;
 	}
 
-	/// Opens a ticket in the customer's organization: NEW, NORMAL, untriaged, version 0, with one CREATED entry.
+	/// Opens a ticket in the customer's organization: NEW, NORMAL, untriaged, version 0, with one CREATED entry, and
+	/// publishes [TicketRaised].
 	@Transactional
 	public TicketDetails create(UUID callerId, @Nullable String title, @Nullable String description,
 			@Nullable String category, @Nullable String idempotencyKey) {
@@ -102,7 +107,9 @@ public class TicketCommands {
 		if (idempotencyKey != null) {
 			idempotencyKeys.fill(callerId, idempotencyKey, id, null, HttpStatus.CREATED.value());
 		}
-		return render(customer, new TicketReference(number).toString());
+		var reference = new TicketReference(number).toString();
+		events.publishEvent(new TicketRaised(id, reference));
+		return render(customer, reference);
 	}
 
 	/// Adds a public comment or, for support, an internal note, which may move the ticket on, see
@@ -186,8 +193,11 @@ public class TicketCommands {
 	/// even on a closed ticket, so a retry after a lost response is no conflict (ADR 0003). An edit that changes
 	/// something then needs a current `If-Match` and an open ticket, and only then meets the lifecycle rules, which
 	/// depend on the ticket's status (see [#requireLifecycle]).
+	///
+	/// Public because triage applies a proposal's category, priority and team through it from outside this package
+	/// (triage ADR 0005).
 	@Transactional
-	TicketDetails update(UUID callerId, String reference, TicketChanges changes, @Nullable String ifMatch) {
+	public TicketDetails update(UUID callerId, String reference, TicketChanges changes, @Nullable String ifMatch) {
 		var caller = callers.current(callerId);
 		var ticket = queries.findState(caller, reference, false).orElseThrow(() -> TicketProblems.notFound(reference));
 		var policy = new TicketPolicy(caller, ticket.authorId(), ticket.status());

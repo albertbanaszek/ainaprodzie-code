@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611121131-triage-state-taken-at
+      author: retrofit
+      context: schema
+      comment: >-
+        When the reviewer took the proposal awaiting review, so a review decision can say how long after taking it
+        was made (triage ADR 0007). A proposal taken before this change, the demo data's included, has no such time.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE triage_state
+                  ADD COLUMN taken_at timestamptz,
+                  ADD CONSTRAINT triage_state_taken_check CHECK (taken_at IS NULL OR reviewer_id IS NOT NULL);
+      rollback:
+        - sql:
+            sql: ALTER TABLE triage_state DROP COLUMN taken_at;

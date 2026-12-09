@@ -20,12 +20,17 @@ import org.jspecify.annotations.Nullable;
 /// each followed by the provider model that answered for it in this run: an alias says which entry of LiteLLM's
 /// config was asked, and that entry's model changes with the file. It gives each case's outcome and what it spent:
 /// the model requests, the judge's included, their tokens, what the chat's turns cost and the time the case took, so
-/// that runs on different models compare on cost and speed too.
+/// that runs on different models compare on cost and speed too. A case that was run again and a judge call that was
+/// sent again are named after the totals (chat ADR 0025).
 final class ChatEvalReport {
 
 	private static final int MAX_FAILURE_LENGTH = 300;
 
 	private final List<Line> lines = new ArrayList<>();
+
+	private final List<EvalReruns.Rerun> reruns = new ArrayList<>();
+
+	private final List<String> resentCalls = new ArrayList<>();
 
 	/// The provider models that answered for each alias, in the order they first answered.
 	private final Map<String, Set<String>> providerModels = new HashMap<>();
@@ -80,13 +85,25 @@ final class ChatEvalReport {
 	}
 
 	void failed(String name, Spend spend, Throwable failure) {
+		lines.add(new Line(name, oneLine(failure), spend));
+	}
+
+	/// A failure's message on one line, cut short.
+	static String oneLine(Throwable failure) {
 		var message = Objects.requireNonNullElse(failure.getMessage(), failure.getClass().getSimpleName())
 				.replaceAll("\\s+", " ")
 				.strip();
-		if (message.length() > MAX_FAILURE_LENGTH) {
-			message = message.substring(0, MAX_FAILURE_LENGTH) + "…";
-		}
-		lines.add(new Line(name, message, spend));
+		return message.length() > MAX_FAILURE_LENGTH ? message.substring(0, MAX_FAILURE_LENGTH) + "…" : message;
+	}
+
+	/// The case was run again (chat ADR 0025), whether or not its last attempt passed.
+	void reran(EvalReruns.Rerun rerun) {
+		reruns.add(rerun);
+	}
+
+	/// The judge calls of the case `name` that were sent again after they ended without an answer.
+	void resent(String name, List<JudgeCalls.Resent> resent) {
+		resent.forEach(each -> resentCalls.add(name + ": " + each.line()));
 	}
 
 	String render() {
@@ -113,6 +130,8 @@ final class ChatEvalReport {
 				.append(total.outputTokens()).append(" output tokens, ")
 				.append(dollars(total.turnCost())).append(" US dollars for the chat's turns, ")
 				.append(seconds(total.duration())).append(" s.\n")
+				.append(EvalReruns.section(reruns))
+				.append(JudgeCalls.section(resentCalls))
 				.toString();
 	}
 
@@ -129,13 +148,7 @@ final class ChatEvalReport {
 	}
 
 	private String withProviderModel(String alias) {
-		var models = providerModels.getOrDefault(alias, Set.of());
-		var providerModel = switch (models.size()) {
-			case 0 -> "not called";
-			case 1 -> models.iterator().next();
-			default -> "mixed: " + String.join(", ", models);
-		};
-		return alias + " (" + providerModel + ")";
+		return AnsweringModelRecorder.named(alias, providerModels.getOrDefault(alias, Set.of()));
 	}
 
 	/// To a ten-thousandth of a cent: a turn on the cheapest model costs less than a hundredth of one.

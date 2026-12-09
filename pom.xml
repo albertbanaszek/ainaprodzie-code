@@ -141,6 +141,13 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<!-- EngineTestKit: the tests of the evaluations' rerun run scripted test classes through the real
+			     Jupiter engine, which only the platform can do (chat ADR 0025). -->
+			<groupId>org.junit.platform</groupId>
+			<artifactId>junit-platform-testkit</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

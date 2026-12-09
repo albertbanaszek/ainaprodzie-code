@@ -1,0 +1,46 @@
+<teams>
+- Billing: Plans, seats, invoices, payments, refunds and tax details.
+- Identity: Sign-in, single sign-on, two-factor authentication, invitations and workspace membership.
+- Projects: Projects, boards, tasks, time tracking, notifications, imports, exports and integrations.
+</teams>
+
+<sources>
+<source id="sla-globex" kind="article" title="SLA addendum for Globex" updated="2026-06-15">
+This addendum to the Taskline subscription agreement sets the support terms agreed with Globex. Where it differs from the standard terms, the addendum applies.
+
+## First response
+
+Support answers every Globex ticket with a first public response within 8 hours of its creation, around the clock, every day of the year. The time is measured from the ticket's creation to the first public comment by support staff.
+
+## Critical incidents
+
+A critical Globex ticket gets an update at least every 4 hours until it is resolved. Sign-in problems through Globex's ADFS are treated as critical when more than ten Globex members cannot sign in. Globex's escalation contact is <PERSON>, workspace owner, at <EMAIL_ADDRESS> or <PHONE_NUMBER>.
+
+## Service credits
+
+If the first response deadline of a critical ticket is breached, Globex receives a service credit of 3% of that month's subscription fee per breached ticket, up to 15% per month, on request within 30 days.
+
+## Reviews
+
+Support and Globex review the quarter's tickets in a call in the first week of each quarter. Globex's subscription renews every year on 1 November.
+</source>
+<source id="RET-1015" kind="resolved ticket" title="SSO login fails with &quot;Invalid SAML response&quot;" updated="2026-11-13">
+Nobody can log in with ADFS since about 9:00. Error: "Invalid SAML response". Our certificate is valid until 2028, we checked.
+
+Resolution: Taskline rejected SAML assertions issued more than 30 seconds in the future, and the Globex ADFS clock ran 50 seconds ahead. Release 4.11.2 accepts up to 3 minutes of clock skew.
+</source>
+<source id="sso-and-sign-in" kind="article" title="Single sign-on and signing in" section="&quot;Invalid SAML response&quot; errors" updated="2026-09-22">
+The error page names the reason after the colon.
+
+- **Signature validation failed** almost always means that the signing certificate in your identity provider was renewed or has expired, and Taskline still holds the old one. Upload the current certificate under Settings > Security > Single sign-on. Okta and Entra ID can email you before a certificate expires.
+- **Assertion not yet valid** or **assertion expired** means that the clocks of your identity provider and Taskline disagree. Since release 4.11.2 Taskline accepts up to 3 minutes of clock skew. Synchronise your identity provider's server clock with NTP.
+</source>
+</sources>
+
+<ticket>
+Organization: Globex
+Category picked by the customer: BUG
+Title: ADFS sign-in fails for our Stockholm office
+Description:
+Since this morning the 14 members of our Stockholm office cannot sign in through ADFS: they get "Invalid SAML response". Members in the other offices sign in normally.
+</ticket>

@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 ///
 /// Public because the chat resolves organization and team names through [#visibleTo(Caller)] and
 /// [#teamsVisibleTo(Caller)], and the people through [#peopleVisibleTo(Caller)], from outside this package, for the
-/// caller its question looked up, and the knowledge base's import the organizations its articles name through [#all()].
+/// caller its question looked up, triage reads the teams of its account and of a reviewer through
+/// [#teamsVisibleTo(Caller)] and the organizations whose modes and numbers a caller reads or changes through
+/// [#visibleTo(Caller)], and the knowledge base's import the organizations its articles name through [#all()].
 @Service
 public class OrganizationAccess {
 

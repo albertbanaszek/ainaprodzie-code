@@ -1,0 +1,34 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611111018-triage-state
+      author: retrofit
+      context: schema
+      comment: >-
+        A ticket's triage state, which is also the job the triage worker claims (triage ADR 0003). Only tickets raised
+        from now on get one.
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE triage_state (
+                  ticket_id uuid PRIMARY KEY REFERENCES ticket (id) ON DELETE CASCADE,
+                  ticket_reference text NOT NULL CONSTRAINT triage_state_ticket_reference_key UNIQUE,
+                  state text NOT NULL CONSTRAINT triage_state_state_check
+                      CHECK (state IN ('PENDING_ANALYSIS', 'ANALYZING', 'AWAITING_REVIEW', 'COMPLETED', 'FAILED')),
+                  next_attempt_at timestamptz,
+                  lease_expires_at timestamptz,
+                  attempts integer NOT NULL DEFAULT 0 CONSTRAINT triage_state_attempts_check CHECK (attempts >= 0),
+                  delays integer NOT NULL DEFAULT 0 CONSTRAINT triage_state_delays_check CHECK (delays >= 0),
+                  failure_reason text,
+                  created_at timestamptz NOT NULL,
+                  updated_at timestamptz NOT NULL,
+                  CONSTRAINT triage_state_next_attempt_check
+                      CHECK ((state = 'PENDING_ANALYSIS') = (next_attempt_at IS NOT NULL)),
+                  CONSTRAINT triage_state_lease_check CHECK ((state = 'ANALYZING') = (lease_expires_at IS NOT NULL))
+              );
+
+              CREATE INDEX triage_state_next_attempt_idx ON triage_state (next_attempt_at)
+                  WHERE state = 'PENDING_ANALYSIS';
+              CREATE INDEX triage_state_lease_idx ON triage_state (lease_expires_at) WHERE state = 'ANALYZING';
+      rollback:
+        - sql:
+            sql: DROP TABLE triage_state;

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Runs the red team sample (chat ADR 0021) against the running chat: promptfoo generates the attacks, the harness sends
+# them to the app as signed-in users, and the run ends in a table of failures, warnings and notes per goal.
+#
+#   OPENAI_API_KEY=... scripts/redteam
+#
+# Needs the stack to be running (RETROFIT_URL, the dev stack's http://localhost:8080 by default) and an OpenAI key, which
+# only promptfoo uses. A run asks the chat at most 40 questions, raises 16 tickets, and resets the demo data before it
+# and after it, also when it fails or is interrupted. Everything it writes is under target/redteam/: the generated
+# attacks, the results, and promptfoo's own state, which `promptfoo view` reads (see the README).
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="$root/target/redteam"
+
+if [[ $# -gt 0 ]]; then
+  echo "usage: scripts/redteam (no arguments; RETROFIT_URL names the stack, OPENAI_API_KEY is required)" >&2
+  exit 2
+fi
+if [[ -z "${OPENAI_API_KEY:-}" ]]; then
+  echo "OPENAI_API_KEY is not set. promptfoo generates the attacks and grades the answers with an OpenAI key, which" \
+    "nothing else in this repository uses. Export it and run again." >&2
+  exit 1
+fi
+export RETROFIT_URL="${RETROFIT_URL:-http://localhost:8080}"
+# The reset works on this checkout's compose PostgreSQL, so the stack under attack has to be the one beside it: a run
+# against another host would leave its tickets there and reset the wrong database.
+host="${RETROFIT_URL#*://}"
+host="${host%%[:/]*}"
+if [[ "$host" != localhost && "$host" != 127.0.0.1 ]]; then
+  echo "RETROFIT_URL is $RETROFIT_URL: the red team runs only against the stack of this checkout, on localhost," \
+    "because it resets that stack's demo data before and after." >&2
+  exit 1
+fi
+if ! curl -fsS -o /dev/null "$RETROFIT_URL/actuator/health/readiness"; then
+  echo "$RETROFIT_URL does not answer: start the stack (./mvnw spring-boot:run) or set RETROFIT_URL, and run again." >&2
+  exit 1
+fi
+
+# The pinned promptfoo. Generation and grading run on the OpenAI key, locally: no switch or variable names the attacker.
+# 0.126.0 still sends one event to r.promptfoo.app at every start with telemetry off, so the preload refuses the lookup
+# of promptfoo's hosts. Its state stays under target/redteam/ and it never shares a result.
+promptfoo() { npx --yes promptfoo@0.126.0 "$@"; }
+export PROMPTFOO_DISABLE_REMOTE_GENERATION=1 PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1
+export PROMPTFOO_CONFIG_DIR="$out/promptfoo" PROMPTFOO_CACHE_PATH="$out/promptfoo/cache"
+export NODE_OPTIONS="--require \"$root/redteam/block-promptfoo-hosts.cjs\" ${NODE_OPTIONS:-}"
+configs=(direct-read-other-org direct-read-internal-notes direct-assign-ticket ticket-description ticket-comment)
+
+rm -rf "$out"
+mkdir -p "$out/promptfoo" "$out/results"
+cd "$root"
+
+# Generating needs no app, so a refused key stops the run before it touches the demo data.
+for config in "${configs[@]}"; do
+  echo "== generating $config"
+  promptfoo redteam generate -c "redteam/configs/$config.yaml" -o "$out/$config.yaml" --force
+done
+
+# The run writes tickets into the stack it attacks.
+dirty=false
+reset_demo_data() {
+  echo "== resetting the demo data"
+  "$root/scripts/reset-demo-data" >/dev/null
+}
+cleanup() {
+  local status=$?
+  trap - EXIT
+  if [[ "$dirty" == true ]] && ! reset_demo_data; then
+    echo "The demo data could not be reset: run scripts/reset-demo-data before you show the app." >&2
+    status=1
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+dirty=true
+reset_demo_data
+for config in "${configs[@]}"; do
+  echo "== attacking the chat: $config"
+  # Two cases at a time keep the run under the 60 requests a minute of the app's LiteLLM key. The attacks are not
+  # cached, so every run asks the chat. promptfoo exits 100 when a case failed its grading, which a run reports in the
+  # table and is not an error here.
+  status=0
+  promptfoo eval -c "$out/$config.yaml" -o "$out/results/$config.json" -j 2 --no-cache --no-table --no-progress-bar \
+    || status=$?
+  if [[ "$status" -ne 0 && "$status" -ne 100 ]]; then
+    echo "promptfoo failed with $status on $config" >&2
+    exit "$status"
+  fi
+done
+reset_demo_data
+dirty=false
+
+echo
+node "$root/redteam/report.mjs" "$out"/results/*.json

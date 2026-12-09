@@ -29,6 +29,7 @@ import { useSession } from '../auth/use-auth.ts'
 import { KnowledgeBack } from '../knowledge/knowledge-back.tsx'
 import { KnowledgeSearchLink } from '../knowledge/knowledge-search-link.tsx'
 import { useTeams } from '../organization/use-organization.ts'
+import { TriagePanel } from '../triage/triage-panel.tsx'
 import { CloseTicketDialog } from './close-ticket-dialog.tsx'
 import { CommentComposer } from './comment-composer.tsx'
 import { focusComposer } from './composer-focus.ts'
@@ -316,6 +317,9 @@ function TicketView(props: { ticket: TicketDetails; back: ReactNode }) {
                 )
               }
             />
+            {/* Under the editor, so a proposal arriving or a state changing grows the page downward and
+                moves no field the reader is editing. */}
+            <TriagePanel reference={summary.reference} current={summary} />
           </Box>
           <Box minW="0" css={{ [FACTS_BESIDE]: { gridColumn: '1', gridRow: '3' } }}>
             <Links ticket={props.ticket} mayLink={may('LINK')} write={writes.links} />

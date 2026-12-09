@@ -74,6 +74,12 @@ SQL
   done
   echo '\echo Removing idempotency keys'
   echo 'DELETE FROM idempotency_key;'
+  # A change of a triage mode names the account that made it, and the rollback deletes demo accounts before the
+  # organizations, which would take the history along by their foreign key. A change of the ceiling names no
+  # organization and the same accounts: the reset lifts the ceiling, back to automatic, and clears its history.
+  echo '\echo Removing the history of triage mode changes and lifting the triage ceiling'
+  echo "DELETE FROM triage_mode_change WHERE organization_id IN $demo_organizations OR organization_id IS NULL;"
+  echo 'DELETE FROM triage_ceiling;'
   echo '\echo Removing the demo data and everything added to it'
   cat "$seed/demo-data-rollback.sql"
   echo
@@ -84,7 +90,7 @@ SQL
   echo 'ALTER TABLE ticket ALTER COLUMN number RESTART WITH 1001;'
   echo '\echo Seeding the demo data'
   for file in demo-data.sql demo-data-created-audit.sql demo-data-link-audit.sql demo-data-knowledge.sql \
-      demo-data-pesel.sql; do
+      demo-data-pesel.sql demo-data-triage.sql demo-data-triage-mode.sql demo-data-triage-shadow.sql; do
     cat "$seed/$file"
     echo
   done

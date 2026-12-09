@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611111020-dev-seed-triage-account
+      author: retrofit
+      context: dev
+      comment: >-
+        The support staff account triage reads and writes tickets as (triage ADR 0002). It is enabled, because the
+        caller lookup refuses a disabled user, and its password hash matches no password, so it cannot sign in.
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO app_user (id, email, display_name, password_hash, roles, team_id, language, created_at,
+                                    updated_at)
+              VALUES ('00000000-0000-0000-0000-00000000a0a1', 'triage@example.com', 'Retrofit Triage', '{bcrypt}!',
+                      ARRAY['SUPPORT']::text[], '00000000-0000-0000-0000-0000000c0002', 'en', now(), now());
+      rollback:
+        - sql:
+            sql: DELETE FROM app_user WHERE id = '00000000-0000-0000-0000-00000000a0a1';

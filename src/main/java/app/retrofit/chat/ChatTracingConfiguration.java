@@ -58,7 +58,7 @@ class ChatTracingConfiguration {
 	/// Only the chat's conversation requests are observed, so the traces show the chat's questions and not every page
 	/// load or settings change.
 	/// The predicate turns off the whole observation, so other requests record no `http.server.requests` metrics
-	/// either; nothing reads them while the app exports no metrics.
+	/// either, and `/actuator/metrics` has none for them.
 	@Bean
 	ObservationPredicate onlyChatRequests() {
 		return (name, context) -> !(context instanceof ServerRequestObservationContext request)

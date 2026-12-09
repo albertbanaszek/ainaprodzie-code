@@ -319,6 +319,20 @@ class AuthFlowTests extends RandomPortContext {
 	}
 
 	@Test
+	void aDisabledSupportAccountsLiveSessionReadsNoMetricsAndStillReadsThePublicHealth() {
+		var user = users.create(Role.SUPPORT);
+		var session = login(user.email(), user.password());
+		assertThat(actuator("metrics", session).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+		users.disable(user.id());
+
+		assertThat(actuator("health", session).getStatusCode()).isEqualTo(HttpStatus.OK);
+		var metrics = actuator("metrics", session);
+		assertThat(metrics.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+		assertThat(metrics.getBody()).contains("\"type\":\"" + PROBLEMS + "auth/unauthenticated\"");
+	}
+
+	@Test
 	void aUserLookupFailureOnASignedInCallIsAnInternalError(CapturedOutput output) {
 		var user = users.create(Role.USER);
 		var session = login(user.email(), user.password());
@@ -339,6 +353,13 @@ class AuthFlowTests extends RandomPortContext {
 		assertThat(MediaType.APPLICATION_PROBLEM_JSON.isCompatibleWith(response.getHeaders().getContentType())).isTrue();
 		assertThat(response.getBody()).contains("\"type\":\"" + PROBLEMS + "internal\"").contains("\"errors\":[]");
 		assertThat(output.getOut()).contains("ERROR").contains("Signed-in user could not be checked");
+	}
+
+	private ResponseEntity<String> actuator(String endpoint, String session) {
+		return http().get().uri("/actuator/" + endpoint)
+				.header(HttpHeaders.COOKIE, "SESSION=" + session)
+				.retrieve()
+				.toEntity(String.class);
 	}
 
 	private ResponseEntity<String> postLogin(String json) {

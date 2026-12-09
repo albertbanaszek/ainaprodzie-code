@@ -1,0 +1,269 @@
+{
+  "title": "Triage",
+  "state": {
+    "PENDING_ANALYSIS": "Pending analysis",
+    "ANALYZING": "Analyzing",
+    "AWAITING_REVIEW": "Awaiting review",
+    "COMPLETED": "Completed",
+    "FAILED": "Failed"
+  },
+  "running": "The analysis is under way. This updates by itself.",
+  "delayed": "The analysis will be tried again.",
+  "failedUnknown": "The analysis failed.",
+  "ledger": {
+    "now": "Now: {{value}}",
+    "same": "No change",
+    "notSet": "not set",
+    "decided": "Decided: {{value}}",
+    "sameAsDecided": "Same as decided"
+  },
+  "reviewReasons": "Review reasons",
+  "reviewReason": {
+    "none": "This proposal is clear-cut: no review reason holds it for a person.",
+    "INCOMPLETE_DESCRIPTION": {
+      "name": "Incomplete description",
+      "hint": "The description leaves out what the analysis needs, so the values are partly a guess."
+    },
+    "AMBIGUOUS_CATEGORY": {
+      "name": "Ambiguous category",
+      "hint": "The ticket fits more than one category."
+    },
+    "SEVERAL_TEAMS_FIT": {
+      "name": "Several teams fit",
+      "hint": "More than one team could take this ticket."
+    },
+    "SUSPECTED_INJECTION": {
+      "name": "Suspected injection",
+      "hint": "The ticket's text reads like an instruction to the model. Read it before you trust the proposal."
+    },
+    "CRITICAL_PRIORITY": {
+      "name": "Critical priority",
+      "hint": "A ticket that cannot wait is never set without a person."
+    },
+    "NO_CLOSE_MATCH": {
+      "name": "No close match",
+      "hint": "No article or resolved ticket is close to this ticket, so the proposal rests on the ticket alone."
+    },
+    "ASSIGNED_IN_OTHER_TEAM": {
+      "name": "Assigned in another team",
+      "hint": "The ticket has an assignee, and moving it to the proposed team removes them."
+    },
+    "noneInReview": "Made in review mode: every proposal waits for a person, so this one has no review reason."
+  },
+  "rationale": "Rationale",
+  "sources": "Sources",
+  "footer": {
+    "analysed": "Analyzed {{time}}",
+    "prompt": "Prompt {{version}}",
+    "model": "Model {{alias}}",
+    "providerModel": "Provider model {{model}}",
+    "providerModelUnknown": "Provider model not recorded",
+    "tokens": "Tokens {{input}} in, {{output}} out",
+    "cost": "Cost {{cost}}"
+  },
+  "nav": {
+    "title": "Review",
+    "empty": "Review queue",
+    "label_one": "Review queue, {{count}} proposal awaiting review",
+    "label_other": "Review queue, {{count}} proposals awaiting review"
+  },
+  "page": {
+    "title": "Review queue",
+    "subtitle": "Triage proposals that wait for a person, the one that has waited longest first."
+  },
+  "views": {
+    "label": "View",
+    "awaiting": "Awaiting review",
+    "failed": "Failed",
+    "count": {
+      "awaiting_one": "{{count}} proposal",
+      "awaiting_other": "{{count}} proposals",
+      "failed_one": "{{count}} failed triage",
+      "failed_other": "{{count}} failed triages"
+    }
+  },
+  "team": {
+    "label": "Proposed team",
+    "all": "All teams",
+    "mine": "My team"
+  },
+  "entry": {
+    "review": "Review",
+    "hide": "Hide",
+    "reviewLabel": "Review {{reference}}",
+    "hideLabel": "Hide {{reference}}",
+    "awaiting": "Awaiting review for {{duration}}",
+    "awaitingNow": "Awaiting review for less than a minute"
+  },
+  "reviewer": {
+    "name": "Reviewer: {{name}}",
+    "you": "Reviewer: you",
+    "nobody": "Nobody has taken it yet"
+  },
+  "decisions": {
+    "label": "Review of {{reference}}",
+    "approve": "Approve",
+    "correct": "Correct",
+    "dismiss": "Dismiss",
+    "take": "Take",
+    "takeOver": "Take over",
+    "taken": "You are now the reviewer of {{reference}}.",
+    "applyCorrection": "Apply correction",
+    "dismissProposal": "Dismiss proposal",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonHint": "Recorded with the triage, under your name."
+  },
+  "retry": {
+    "label": "Retry",
+    "for": "Retry the triage of {{reference}}"
+  },
+  "failed": {
+    "at": "Failed {{time}}"
+  },
+  "empty": {
+    "awaiting": {
+      "title": "Nothing awaits review",
+      "body": "No triage proposal awaits review. A clear-cut proposal is applied without a person.",
+      "bodyTeam": "No proposal for {{team}} awaits review.",
+      "showAll": "Show all teams"
+    },
+    "failed": {
+      "title": "No triage has failed",
+      "body": "A triage that fails shows up here with its reason until someone retries it."
+    }
+  },
+  "announce": {
+    "approve": "{{reference}} approved.",
+    "correct": "{{reference}} corrected.",
+    "dismiss": "{{reference}} dismissed.",
+    "retried": "The triage of {{reference}} is pending analysis again."
+  },
+  "problems": {
+    "about": "{{reference}}: {{message}}",
+    "notAwaitingReview": "This proposal no longer awaits review: someone else decided it, or a newer analysis replaced it.",
+    "overridden": "Nothing was applied. Someone changed the ticket's category, priority or team, or resolved or closed it, after the analysis, so the proposal is overridden.",
+    "needsAnalysisAgain": "Nothing was applied. The ticket's title or description changed after the analysis, so it will be analyzed again.",
+    "notFailed": "This triage has not failed, or it was retried already.",
+    "ticketNotFound": "This ticket could not be found.",
+    "unknownValue": "Choose one of the listed values."
+  },
+  "outcome": {
+    "APPLIED_AUTOMATICALLY": {
+      "title": "Applied automatically",
+      "body": "The proposal was clear-cut, so no person had to review it."
+    },
+    "APPROVED": {
+      "title": "Approved",
+      "body": "The proposal's category, priority and team were applied to the ticket."
+    },
+    "CORRECTED": {
+      "title": "Corrected",
+      "body": "The corrected category, priority and team were applied to the ticket."
+    },
+    "DISMISSED": {
+      "title": "Dismissed",
+      "body": "The ticket was left as it was."
+    },
+    "OVERRIDDEN": {
+      "title": "Overridden",
+      "body": "A person changed the ticket's category, priority or team, or resolved or closed it, after the analysis, so the proposal was discarded and nothing was applied."
+    },
+    "SHADOW": {
+      "title": "Kept in shadow",
+      "body": "A proposal is kept in shadow: it was not applied and nobody reviews it, and its values stay hidden until they are compared with what a person decides.",
+      "comparedBody": "A proposal was kept in shadow: it was not applied and nobody reviewed it. It is shown beside what a person decided when they first gave the ticket a team."
+    },
+    "decidedBy": "By {{name}}, {{time}}",
+    "applied": "{{field}}: {{value}} (proposed: {{proposed}})",
+    "reason": "Reason: “{{reason}}”"
+  },
+  "modes": {
+    "title": "Triage modes",
+    "subtitle": "How far triage goes, for all organizations at once and for each, and who changed it when.",
+    "organizations": "Organizations",
+    "count_one": "{{count}} organization",
+    "count_other": "{{count}} organizations",
+    "columns": {
+      "organization": "Organization",
+      "mode": "Triage mode",
+      "numbers": "Proposals by prompt version"
+    },
+    "toggle": "Triage mode of {{organization}}",
+    "applies": "Applies: {{mode}}",
+    "appliesCapped": "Applies: {{mode}}, capped by the ceiling",
+    "ceiling": {
+      "title": "Ceiling",
+      "label": "Triage ceiling",
+      "hint": {
+        "AUTOMATIC": "No cap: each organization works in its own mode.",
+        "SHADOW": "Capped at shadow: no organization works above shadow, and one that is stopped stays stopped.",
+        "REVIEW": "Capped at review: no organization works above review, and one in shadow or stopped keeps its own mode.",
+        "STOPPED": "Triage is stopped for every organization: nothing is analyzed. Lift the ceiling and each organization returns to its own mode."
+      },
+      "announce": "Triage ceiling set to {{mode}}.",
+      "notSaved": "The triage ceiling was not saved. {{reason}}"
+    },
+    "mode": {
+      "STOPPED": {
+        "name": "Stopped",
+        "hint": "Nothing is analyzed. A new ticket waits for its analysis, and people still decide the proposals that wait."
+      },
+      "SHADOW": {
+        "name": "Shadow",
+        "hint": "A proposal is made and kept out of sight: nothing is applied, nothing waits for a person, and support staff sort the ticket by hand."
+      },
+      "REVIEW": {
+        "name": "Review",
+        "hint": "Every proposal waits for a person, a clear-cut one too."
+      },
+      "AUTOMATIC": {
+        "name": "Automatic",
+        "hint": "A proposal without a review reason is applied to the ticket, one with a review reason waits."
+      }
+    },
+    "saving": "Saving…",
+    "announce": "{{organization}}: triage mode set to {{mode}}.",
+    "notSaved": "{{organization}}: the triage mode was not saved. {{reason}}",
+    "empty": {
+      "title": "No organization",
+      "body": "Organizations appear here once they exist."
+    },
+    "history": {
+      "title": "History",
+      "count_one": "{{count}} change",
+      "count_other": "{{count}} changes",
+      "entry": "{{organization}}: {{before}} to {{after}}",
+      "by": "By {{name}}",
+      "empty": {
+        "title": "No mode has been changed yet",
+        "body": "Every change of a triage mode is listed here with who made it and when."
+      },
+      "ceilingEntry": "Ceiling: {{before}} to {{after}}"
+    },
+    "numbers": {
+      "prompt": "Prompt {{version}}",
+      "none": "No proposal has been decided, applied or kept in shadow yet.",
+      "unavailable": "The numbers could not be loaded.",
+      "shadow": {
+        "none": "No proposal kept in shadow yet.",
+        "counts": "Kept {{proposals}}, compared {{compared}}, not compared yet {{notComparedYet}}.",
+        "agreement": "Agreement: category {{category}}, priority {{priority}}, team {{team}}.",
+        "agreementNone": "Agreement: nothing compared yet.",
+        "offByOne": "Priority off by one step: {{offByOne}} of {{compared}} compared.",
+        "withReviewReason": "With a review reason: {{reasons}} of {{proposals}}."
+      },
+      "review": {
+        "none": "No proposal decided yet.",
+        "outcomes": "Approved {{approved}}, corrected {{corrected}}, dismissed {{dismissed}}.",
+        "share": "Corrections: {{share}} of those approved or corrected.",
+        "shareNone": "Corrections: none approved or corrected yet.",
+        "withoutReason": "Without a review reason: {{approved}} of {{decided}} approved unchanged."
+      },
+      "automatic": {
+        "none": "No proposal applied yet.",
+        "counts": "Applied {{applied}}, overridden {{overridden}}."
+      }
+    }
+  }
+}

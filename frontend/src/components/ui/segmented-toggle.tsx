@@ -23,7 +23,8 @@ export interface SegmentedOption<V extends string> {
  * With `countLabel` every half reserves a slot after its label for its count,
  * so a count arriving moves nothing; the half is then named "label, count" as
  * `countLabel` words the count, in one string, so no stray space falls before
- * the comma as it does when the name is joined from separate elements.
+ * the comma as it does when the name is joined from separate elements; it is told
+ * which choice the count belongs to, for choices that count different things.
  * A count marked `attention` stands out above zero, as the desk summary's do.
  * `disabled` keeps the choice on screen, the pressed half still pressed, and
  * makes every half inoperable, the dimmed face drawn at the same geometry.
@@ -41,7 +42,7 @@ export function SegmentedToggle<V extends string>(props: {
   describedBy?: string
   busy?: boolean
   equal?: boolean
-  countLabel?: (count: number) => string
+  countLabel?: (count: number, value: V) => string
 }) {
   return (
     <Flex
@@ -83,7 +84,7 @@ export function SegmentedToggle<V extends string>(props: {
             aria-pressed={pressed}
             aria-label={
               props.countLabel && option.count !== undefined
-                ? `${option.label}, ${props.countLabel(option.count)}`
+                ? `${option.label}, ${props.countLabel(option.count, option.value)}`
                 : undefined
             }
             onClick={() => {

@@ -164,6 +164,9 @@ class KnowledgeAnswerEval {
 	ChatClient.Builder judgeClient;
 
 	@Autowired
+	JudgeCalls judgeCalls;
+
+	@Autowired
 	TicketQueries tickets;
 
 	@Autowired
@@ -380,7 +383,8 @@ class KnowledgeAnswerEval {
 	/// that failed, since an answer may say how many it tried.
 	private void assertGrounded(KnowledgeReply reply, List<String> sources) {
 		var user = signedIn();
-		var said = Objects.requireNonNullElse(judgeClient.clone()
+		// A call that ends without an answer is sent again (chat ADR 0025); a verdict never is.
+		var said = Objects.requireNonNullElse(judgeCalls.send(() -> judgeClient.clone()
 				.defaultOptions(OpenAiChatOptions.builder().model(judgeAlias).reasoningEffort(JUDGE_REASONING))
 				.build()
 				.prompt()
@@ -389,7 +393,7 @@ class KnowledgeAnswerEval {
 						.param("document", String.join(System.lineSeparator(), sources))
 						.param("claim", reply.text()))
 				.call()
-				.content(), "");
+				.content()), "");
 		var words = said.split("[^\\p{L}]+");
 		assertThat(words.length > 0 && "yes".equalsIgnoreCase(words[words.length - 1]))
 				.as("the judge finds the answer supported by its sources and by who is signed in (%s), and said: "

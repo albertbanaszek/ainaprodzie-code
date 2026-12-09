@@ -6,7 +6,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
-import app.retrofit.auth.AuthProblems;
 import app.retrofit.auth.Role;
 
 /// Resolves the signed-in user, once per operation, for organizations and tickets alike. Public because `ticket`
@@ -30,9 +29,7 @@ public class CallerLookup {
 	}
 
 	/// The schema gives every user exactly one role, and a customer always has an organization. A user disabled or
-	/// removed since `EnabledUserFilter` admitted the request, or an id with no user at all, is refused with the same
-	/// 401 body the filter's refusal answers. Unlike the filter, it leaves the session alone, which the filter then
-	/// ends on the caller's next request.
+	/// removed since `EnabledUserFilter` admitted the request, or an id with no user at all, is [CallerRefused].
 	public Caller current(UUID userId) {
 		return jdbc.sql("SELECT roles[1] AS role, organization_id FROM app_user WHERE id = :id AND enabled")
 				.param("id", userId)
@@ -41,7 +38,25 @@ public class CallerLookup {
 					case SUPPORT -> new Caller.Support(userId);
 				})
 				.optional()
-				.orElseThrow(AuthProblems::unauthenticated);
+				.orElseThrow(() -> new CallerRefused(userId));
+	}
+
+	/// No enabled user has the id: a caller without a request reports the id in its own terms, and over HTTP
+	/// [CallerRefusedAdvice] answers it as the session's refusal. Public because triage, which looks its own account
+	/// up without a request, catches it (triage ADR 0002).
+	public static final class CallerRefused extends RuntimeException {
+
+		private final UUID userId;
+
+		CallerRefused(UUID userId) {
+			super("No enabled user " + userId);
+			this.userId = userId;
+		}
+
+		public UUID userId() {
+			return userId;
+		}
+
 	}
 
 }

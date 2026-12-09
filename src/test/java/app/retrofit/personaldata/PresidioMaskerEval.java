@@ -3,14 +3,17 @@ package app.retrofit.personaldata;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
+import java.nio.file.Path;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.core.io.ClassPathResource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import app.retrofit.chat.EvalReruns;
 import tools.jackson.databind.json.JsonMapper;
 
 /// What Presidio's analyzer, a model of its own, finds in the texts of the app's spans and in the texts the knowledge
@@ -19,6 +22,10 @@ import tools.jackson.databind.json.JsonMapper;
 @Tag("eval")
 @Testcontainers
 class PresidioMaskerEval {
+
+	/// A case that fails is run again, up to twice, and the report names it (chat ADR 0025).
+	@RegisterExtension
+	static final EvalReruns RERUNS = new EvalReruns(Path.of("target", "presidio-masker-eval-report.md"));
 
 	@Container
 	static final GenericContainer<?> ANALYZER = PresidioContainers.analyzer();

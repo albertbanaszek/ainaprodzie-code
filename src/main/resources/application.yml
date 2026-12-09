@@ -8,6 +8,12 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  task:
+    scheduling:
+      pool:
+        # The triage worker holds its thread for the length of its model calls, minutes at worst. With the default
+        # pool of one, the chat's idle sweep and the knowledge import would wait behind it.
+        size: 3
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     # Never leave this empty: with no contexts Liquibase runs every changeset,
@@ -79,6 +85,10 @@ retrofit:
   presidio:
     analyzer-url: ${PRESIDIO_ANALYZER_URL}
     anonymizer-url: ${PRESIDIO_ANONYMIZER_URL}
+  # Phoenix's REST API, where triage records each review decision as an annotation on the trace of the proposal's
+  # analysis (triage ADR 0007). No default, like the OTLP endpoint.
+  phoenix:
+    url: ${PHOENIX_URL}
   chat:
     # The LiteLLM aliases support staff choose the chat's model from on the settings page; each must be in
     # litellm/config.yaml. Until someone chooses, the chat uses chat-gemini, the default of the stored setting.
@@ -115,6 +125,28 @@ retrofit:
       close-distance: ${KNOWLEDGE_CLOSE_DISTANCE:0.30}
       # The most chunks one search returns.
       limit: 5
+  triage:
+    # The support staff account triage reads and writes tickets as (triage ADR 0002). No default, like the
+    # datasource: the dev seed creates one, any other environment names its own.
+    account-id: ${TRIAGE_ACCOUNT_ID}
+    # The LiteLLM alias triage calls, so its cost is counted apart from the chat's (triage ADR 0001).
+    model: ${TRIAGE_MODEL:triage}
+    # How long a worker holds a triage state it claimed. It has to outlast the longest analysis: two model calls (the
+    # repair) and the search's embedding call, each with the client's timeout and one retry, and the masking before
+    # them, about three and a half minutes at the default timeout. A state whose lease ran out is analysed again,
+    # for another attempt: that is resuming after a restart (triage ADR 0003).
+    lease: ${TRIAGE_LEASE:5m}
+    # Analyses that may end without a proposal (refused after the repair call, or outliving the lease) before the
+    # triage is failed.
+    max-attempts: ${TRIAGE_MAX_ATTEMPTS:3}
+    backoff:
+      # The delay after a transient failure (Presidio or LiteLLM down or refusing its key, a timeout, a rate limit),
+      # doubled for each one in a row up to max. A transient failure uses no attempt.
+      initial: ${TRIAGE_BACKOFF_INITIAL:30s}
+      max: ${TRIAGE_BACKOFF_MAX:10m}
+    worker:
+      # The worker looks for due triage states this long after each run ends.
+      interval: ${TRIAGE_WORKER_INTERVAL:2s}
 
 server:
   shutdown: graceful
@@ -125,6 +157,12 @@ server:
         strategy: framework
 
 management:
+  endpoints:
+    web:
+      exposure:
+        # metrics serves triage's gauges (triage ADR 0008) beside every other meter of the app, so /actuator/** apart
+        # from health is for support staff (SecurityConfig).
+        include: health,metrics
   endpoint:
     health:
       # /actuator/health/liveness and /actuator/health/readiness on any
@@ -197,6 +235,12 @@ retrofit:
   presidio:
     analyzer-url: ${PRESIDIO_ANALYZER_URL:http://localhost:5002}
     anonymizer-url: ${PRESIDIO_ANONYMIZER_URL:http://localhost:5001}
+  # Phoenix from compose.yaml.
+  phoenix:
+    url: ${PHOENIX_URL:http://localhost:6006}
+  triage:
+    # "Retrofit Triage" of the dev seed.
+    account-id: ${TRIAGE_ACCOUNT_ID:00000000-0000-0000-0000-00000000a0a1}
 
 management:
   opentelemetry:
@@ -238,6 +282,9 @@ retrofit:
   presidio:
     analyzer-url: ${PRESIDIO_ANALYZER_URL:http://localhost:5002}
     anonymizer-url: ${PRESIDIO_ANONYMIZER_URL:http://localhost:5001}
+  # Never called: the regular tests' configuration replaces Phoenix with a stub.
+  phoenix:
+    url: ${PHOENIX_URL:http://localhost:6006}
   chat:
     # Short, so the suite that waits for it stays fast; a scripted turn takes milliseconds.
     turn-timeout: 3s
@@ -246,6 +293,12 @@ retrofit:
   knowledge:
     import:
       # No model in the regular tests: the knowledge base's tests build their own import with a stub model and masker.
+      enabled: false
+  triage:
+    # The account triage's tests create.
+    account-id: ${TRIAGE_ACCOUNT_ID:00000000-0000-0000-0000-0000007e57a1}
+    worker:
+      # The tests call the worker themselves, with their own clock.
       enabled: false
 
 management:

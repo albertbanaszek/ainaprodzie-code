@@ -1,0 +1,63 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611112044-triage-review
+      author: retrofit
+      context: schema
+      comment: >-
+        What the review of a proposal needs (triage ADR 0005): the outcome of a completed triage and the reviewer who
+        took a proposal awaiting review, on the state; on the proposal the ticket's title and description it was made
+        for, beside the three values it already records, and the person's decision apart from what was proposed. The
+        proposals made before this change are taken as made for the ticket's present text.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE triage_state
+                  ADD COLUMN outcome text CONSTRAINT triage_state_outcome_check
+                      CHECK (outcome IN ('APPLIED_AUTOMATICALLY', 'APPROVED', 'CORRECTED', 'DISMISSED', 'OVERRIDDEN')),
+                  ADD COLUMN reviewer_id uuid REFERENCES app_user (id),
+                  ADD CONSTRAINT triage_state_completed_check CHECK ((state = 'COMPLETED') = (outcome IS NOT NULL)),
+                  ADD CONSTRAINT triage_state_reviewer_check
+                      CHECK (reviewer_id IS NULL OR state = 'AWAITING_REVIEW');
+
+              ALTER TABLE triage_proposal
+                  ADD COLUMN analyzed_title text,
+                  ADD COLUMN analyzed_description text,
+                  ADD COLUMN decided_by uuid REFERENCES app_user (id),
+                  ADD COLUMN decided_at timestamptz,
+                  ADD COLUMN final_category text CONSTRAINT triage_proposal_final_category_check
+                      CHECK (final_category IN ('BUG', 'QUESTION', 'FEATURE_REQUEST')),
+                  ADD COLUMN final_priority text CONSTRAINT triage_proposal_final_priority_check
+                      CHECK (final_priority IN ('LOW', 'NORMAL', 'HIGH', 'CRITICAL')),
+                  ADD COLUMN final_team_id uuid REFERENCES team (id),
+                  ADD COLUMN dismissal_reason text CONSTRAINT triage_proposal_dismissal_reason_check
+                      CHECK (dismissal_reason <> ''),
+                  ADD CONSTRAINT triage_proposal_decided_check CHECK ((decided_by IS NULL) = (decided_at IS NULL)),
+                  ADD CONSTRAINT triage_proposal_final_values_check
+                      CHECK (num_nonnulls(final_category, final_priority, final_team_id) IN (0, 3)),
+                  ADD CONSTRAINT triage_proposal_decision_check
+                      CHECK (num_nonnulls(final_team_id, dismissal_reason) = CASE WHEN decided_by IS NULL THEN 0 ELSE 1 END);
+
+              UPDATE triage_proposal p
+              SET analyzed_title = t.title, analyzed_description = t.description
+              FROM ticket t
+              WHERE t.id = p.ticket_id;
+
+              ALTER TABLE triage_proposal
+                  ALTER COLUMN analyzed_title SET NOT NULL,
+                  ALTER COLUMN analyzed_description SET NOT NULL;
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE triage_proposal
+                  DROP COLUMN analyzed_title,
+                  DROP COLUMN analyzed_description,
+                  DROP COLUMN decided_by,
+                  DROP COLUMN decided_at,
+                  DROP COLUMN final_category,
+                  DROP COLUMN final_priority,
+                  DROP COLUMN final_team_id,
+                  DROP COLUMN dismissal_reason;
+
+              ALTER TABLE triage_state
+                  DROP COLUMN outcome,
+                  DROP COLUMN reviewer_id;

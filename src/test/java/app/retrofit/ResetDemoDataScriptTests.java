@@ -21,6 +21,8 @@ import org.springframework.web.client.RestClient.RequestBodySpec;
 import org.springframework.web.client.RestClient.RequestBodyUriSpec;
 import org.testcontainers.containers.PostgreSQLContainer;
 
+import tools.jackson.databind.JsonNode;
+
 /// `scripts/reset-demo-data` against a database Liquibase seeded under the `dev` context, after the real API changed
 /// it. The extra context gives this suite an application context, and so a container, of its own: the shared test
 /// database carries no demo data, and a reset restarts the ticket numbers, which would collide with the tickets other
@@ -35,9 +37,11 @@ class ResetDemoDataScriptTests extends RandomPortContext {
 	PostgreSQLContainer<?> postgres;
 
 	@Test
-	void resetRestoresTheSeedAfterTheApiChangedItAndTheNextTicketIsRet1051() throws Exception {
+	void resetRestoresTheSeedAfterTheApiChangedItAndTheNextTicketIsRet1056() throws Exception {
 		var initial = snapshot();
-		assertThat(initial.get("tickets")).isEqualTo("1001-1050");
+		assertThat(initial.get("tickets")).isEqualTo("1001-1055");
+		assertThat(initial.get("modes")).as("Acme Corp automatic, Globex review, Initech shadow")
+				.isEqualTo("Acme Corp AUTOMATIC,Globex REVIEW,Initech SHADOW");
 		var customer = login("user@example.com", "password");
 		var support = login("support@example.com", "password");
 
@@ -45,20 +49,26 @@ class ResetDemoDataScriptTests extends RandomPortContext {
 		assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 		assertThat(post(support, "/api/tickets/RET-1001/comments", Map.of("body", "Added later"), "comment-key")
 				.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-		assertThat(put(support, "/api/tickets/RET-1051/links/RET-1001", Map.of("type", "RELATED")).getStatusCode()
+		assertThat(put(support, "/api/tickets/RET-1056/links/RET-1001", Map.of("type", "RELATED")).getStatusCode()
 				.is2xxSuccessful()).isTrue();
+		assertThat(put(support, "/api/triage/modes/00000000-0000-0000-0000-0000000b0002", Map.of("mode", "AUTOMATIC"))
+				.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(put(support, "/api/triage/modes/00000000-0000-0000-0000-0000000b0003", Map.of("mode", "REVIEW"))
+				.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(put(support, "/api/triage/ceiling", Map.of("mode", "STOPPED")).getStatusCode())
+				.isEqualTo(HttpStatus.OK);
 		jdbc.sql("UPDATE app_user SET language = 'pl', enabled = false WHERE email = 'user@example.com'").update();
 		jdbc.sql("UPDATE app_user SET display_name = 'Renamed' WHERE email = 'support@example.com'").update();
 		assertThat(snapshot()).isNotEqualTo(initial);
 
 		var output = reset();
 
-		assertThat(output).contains("RET-1001").contains("RET-1050");
-		assertThat(snapshot()).isEqualTo(initial);
+		assertThat(output).contains("RET-1001").contains("RET-1055");
+		assertThat(snapshot()).as("the ceiling is lifted too").isEqualTo(initial);
 		assertThat(jdbc.sql("SELECT count(*) FROM idempotency_key").query(Long.class).single()).isZero();
 		var next = post(login("user@example.com", "password"), "/api/tickets", Map.of("title", "After the reset"), null);
 		assertThat(next.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-		assertThat(reference(next)).isEqualTo("RET-1051");
+		assertThat(reference(next)).isEqualTo("RET-1056");
 	}
 
 	@Test
@@ -121,15 +131,49 @@ class ResetDemoDataScriptTests extends RandomPortContext {
 		}
 	}
 
+	/// The review queue has content before any provider key is set: the worker analyses nothing here.
+	@Test
+	void theSeededReviewQueueHoldsThreeProposalsAwaitingReviewLongestWaitingFirstAndOneFailedTriage()
+			throws Exception {
+		reset();
+		var support = login("support@example.com", "password");
+
+		var queue = get(support, "/api/triage/review-queue");
+		var failed = get(support, "/api/triage/failed");
+		var counts = get(support, "/api/triage/counts");
+
+		assertThat(queue.get("items").valueStream().map(entry -> entry.get("ticket").get("reference").asString()
+				+ " for " + entry.get("proposal").get("team").get("name").asString()))
+				.containsExactly("RET-1052 for Billing", "RET-1053 for Projects", "RET-1055 for Identity");
+		assertThat(queue.get("items").get(2).get("reviewer").get("name").asString()).isEqualTo("Ivy Ingram");
+		assertThat(failed.get("items").valueStream().map(entry -> entry.get("ticket").get("reference").asString()))
+				.containsExactly("RET-1054");
+		assertThat(counts.get("awaitingReview").asLong()).isEqualTo(3);
+		assertThat(counts.get("failed").asLong()).isEqualTo(1);
+	}
+
+	private JsonNode get(String session, String uri) {
+		var response = http().get().uri(uri).header(HttpHeaders.COOKIE, "SESSION=" + session).retrieve()
+				.toEntity(JsonNode.class);
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		return response.getBody();
+	}
+
 	/// Row counts and identity of the demo data, without the timestamps the seed derives from `now()`.
 	private Map<String, String> snapshot() {
 		var result = new HashMap<String, String>();
 		result.put("tickets", jdbc.sql("SELECT min(number) || '-' || max(number) FROM ticket").query(String.class)
 				.single());
 		for (var table : List.of("organization", "team", "app_user", "ticket", "ticket_comment", "ticket_link",
-				"ticket_audit_entry")) {
+				"ticket_audit_entry", "triage_state", "triage_proposal", "triage_proposal_source", "triage_mode",
+				"triage_mode_change", "triage_ceiling")) {
 			result.put(table, jdbc.sql("SELECT count(*) FROM " + table).query(Long.class).single().toString());
 		}
+		result.put("ceiling", jdbc.sql("SELECT coalesce(max(mode), 'none stored') FROM triage_ceiling")
+				.query(String.class).single());
+		result.put("modes", jdbc.sql("""
+				SELECT string_agg(o.name || ' ' || m.mode, ',' ORDER BY o.name)
+				FROM triage_mode m JOIN organization o ON o.id = m.organization_id""").query(String.class).single());
 		result.put("accounts", jdbc.sql("""
 				SELECT string_agg(email || display_name || language || enabled, ',' ORDER BY email) FROM app_user""")
 				.query(String.class).single());

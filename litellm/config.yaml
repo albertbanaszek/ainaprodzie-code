@@ -24,7 +24,7 @@ model_list:
   #     access_groups: ['app']
   # Another provider, under its own alias: export ANTHROPIC_API_KEY and choose chat-anthropic on the app's settings
   # page. Unlike Gemini, Anthropic caches the prompt only when asked to: the injection point marks the system message,
-  # which caches the tools with it (chat ADR 0008).
+  # which caches the tools with it. A second marker, on the last message, was measured and did not pay (chat ADR 0008).
   - model_name: chat-anthropic
     litellm_params:
       model: anthropic/claude-haiku-5-5
@@ -71,6 +71,34 @@ model_list:
       model: openai/chaos
       api_base: http://chaos-provider:8000/v1
       api_key: none
+      guardrails: ['personal-data']
+      additional_drop_params: ['user']
+    model_info:
+      access_groups: ['app']
+  # Triage's own alias (triage ADR 0001): it names the task, so the cost of triage is counted apart from the chat's.
+  # It stays on Flash-Lite, which the release gate and every participant reach with the one GEMINI_API_KEY. Haiku with a
+  # cache marker costs less for a correct triage and is its fallback below (triage ADR 0006). Another model for the
+  # alias is a new entry here, measured by TriageEval first.
+  - model_name: triage
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+      guardrails: ['personal-data']
+      additional_drop_params: ['user']
+    model_info:
+      access_groups: ['app']
+  # The fallback of triage, under its own alias because a fallback is an alias (router_settings below): the model that
+  # was cheapest for a correct triage in TriageEval and held every threshold in every run, with the marker, which
+  # makes Anthropic cache the system message (triage ADR 0006). It takes the guardrail too: the fallback receives what
+  # Presidio masked. Without ANTHROPIC_API_KEY LiteLLM starts as it does for chat-anthropic, and a triage that falls
+  # back to it fails with the error of the alias that was asked, so it is delayed as for any provider outage.
+  - model_name: triage-anthropic
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      cache_control_injection_points:
+        - location: message
+          role: system
       guardrails: ['personal-data']
       additional_drop_params: ['user']
     model_info:
@@ -161,13 +189,14 @@ litellm_settings:
 # (chat ADR 0019). The chat's setting Fallback model, on the Settings page, says per request when it is used: the app
 # sends disable_fallbacks for Off, nothing for After a retry, or num_retries 0 for At once, its default. A fallback
 # that fails too answers with the error of the alias that was asked. A request without those fields, as from another
-# caller of this proxy, falls back after the retry.
+# caller of this proxy, falls back after the retry, and triage's calls are such requests (triage ADR 0006).
 router_settings:
   num_retries: 1
   timeout: 15
   fallbacks:
     - chat-gemini: ['chat-anthropic']
     - chat-chaos: ['chat-gemini']
+    - triage: ['triage-anthropic']
 
 general_settings:
   # The same prompts and answers in the spend logs, the admin UI's Logs.

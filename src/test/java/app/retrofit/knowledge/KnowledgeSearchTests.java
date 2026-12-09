@@ -128,6 +128,20 @@ class KnowledgeSearchTests extends RandomPortContext {
 	}
 
 	@Test
+	void supportStaffForOneOrganizationNeverGetAnotherOrganizationsOrASupersededChunkAndDoGetInternalOnes() {
+		store("other-sla", new Visibility.Organization(otherOrganization), vector(1, 0.01f));
+		store("old-rules", new Visibility.Internal(), vector(1, 0.02f), true);
+		store("escalation-rules", new Visibility.Internal(), vector(1, 0.05f));
+		store("own-sla", new Visibility.Organization(ownOrganization), vector(1, 0.1f));
+		store("billing", new Visibility.Public(), vector(1, 0.3f));
+
+		var found = search(new Audience.SupportFor(ownOrganization));
+
+		assertThat(found).extracting(KnowledgeChunk::sourceId)
+				.containsExactly("escalation-rules", "own-sla", "billing");
+	}
+
+	@Test
 	void aSupersededArticleNeverComesBack() {
 		store("api-limits-2025", new Visibility.Public(), vector(1, 0.01f), true);
 		store("api-limits", new Visibility.Public(), vector(1, 0.2f));

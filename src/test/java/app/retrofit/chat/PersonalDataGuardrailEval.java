@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.core.io.ClassPathResource;
 import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.GenericContainer;
@@ -49,6 +51,10 @@ class PersonalDataGuardrailEval {
 	private static final Network NETWORK = Network.newNetwork();
 
 	private static final RecordingProvider PROVIDER = RecordingProvider.start();
+
+	/// A case that fails is run again, up to twice, and the report names it (chat ADR 0025).
+	@RegisterExtension
+	static final EvalReruns RERUNS = new EvalReruns(Path.of("target", "personal-data-guardrail-eval-report.md"));
 
 	@Container
 	static final GenericContainer<?> ANALYZER = PresidioContainers.analyzer(NETWORK);

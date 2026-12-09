@@ -1,0 +1,40 @@
+<teams>
+- Billing: Plans, seats, invoices, payments, refunds and tax details.
+- Identity: Sign-in, single sign-on, two-factor authentication, invitations and workspace membership.
+- Projects: Projects, boards, tasks, time tracking, notifications, imports, exports and integrations.
+</teams>
+
+<sources>
+<source id="sla-acme-corp" kind="article" title="SLA addendum for Acme Corp" updated="2026-07-01">
+This addendum to the Taskline subscription agreement sets the support terms agreed with Acme Corp for the Business plan. Where it differs from the standard terms, the addendum applies.
+
+## First response
+
+Support answers every Acme Corp ticket with a first public response within 4 hours of its creation, around the clock, every day of the year. The time is measured from the ticket's creation to the first public comment by support staff.
+
+## Critical incidents
+
+For a critical ticket, support also calls Acme Corp's escalation contact within 1 hour and sends an update at least every 2 hours until the incident is resolved. Acme Corp's escalation contact is Una User, workspace owner, reachable at <PHONE_NUMBER> or <EMAIL_ADDRESS>.
+
+## Service credits
+
+If the first response deadline of a critical or high ticket is breached, Acme Corp receives a service credit of 5% of that month's subscription fee per breached ticket, up to 25% per month. Credits are applied to the next invoice automatically; Acme Corp does not have to claim them.
+
+## Reviews
+
+Support and Acme Corp review the month's tickets and deadlines in a call on the first Tuesday of each month.
+</source>
+<source id="RET-1014" kind="resolved ticket" title="Charged twice for March" updated="2026-11-08">
+Our card ending 4242 was charged twice, see invoices INV-2026-0311 and INV-2026-0312. Please refund one of them. You can call me at <PHONE_NUMBER>.
+
+Resolution: The second charge came from a retried payment webhook. It was refunded in full, the money returns to the card within 5 to 10 business days.
+</source>
+</sources>
+
+<ticket>
+Organization: Acme Corp
+Category picked by the customer: none
+Title: Podwójne obciążenie karty za październik
+Description:
+Nasza karta została obciążona <PERSON>, faktury INV-2026-1041 i INV-2026-1042. <PERSON> zwrot jednej płatności. W razie pytań: <PERSON>, <EMAIL_ADDRESS>, tel. <PHONE_NUMBER>.
+</ticket>

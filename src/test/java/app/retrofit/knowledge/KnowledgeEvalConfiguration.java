@@ -118,6 +118,11 @@ class KnowledgeEvalConfiguration {
 			registry.add("LITELLM_KEY", () -> MASTER_KEY);
 			registry.add("PRESIDIO_ANALYZER_URL", () -> PresidioContainers.url(presidioAnalyzerContainer));
 			registry.add("PRESIDIO_ANONYMIZER_URL", () -> PresidioContainers.url(presidioAnonymizerContainer));
+			// Nothing here raises a ticket, so triage has nothing to do; its account has no default without a profile.
+			registry.add("TRIAGE_ACCOUNT_ID", () -> "00000000-0000-0000-0000-00000000a0a1");
+			registry.add("retrofit.triage.worker.enabled", () -> "false");
+			// No case reviews a proposal, so nothing is sent to Phoenix; its URL has no default without a profile.
+			registry.add("PHOENIX_URL", () -> "unused");
 		};
 	}
 

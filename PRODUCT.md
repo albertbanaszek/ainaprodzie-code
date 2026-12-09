@@ -73,7 +73,7 @@ Decisions: chat ADRs 0011 and 0012.
 
 ## Evidence on Hand
 
-- Demo data: `src/main/resources/db/seed/demo-data.sql` (three organizations Acme Corp, Globex and Initech with first-response SLAs of 4, 8 and 24 hours; teams Identity, Projects and Billing; fifty tickets RET-1001 to RET-1050 with conversations, internal notes, links and audit history). Seed accounts are listed in `README.md`.
+- Demo data: `src/main/resources/db/seed/demo-data.sql` (three organizations Acme Corp, Globex and Initech with first-response SLAs of 4, 8 and 24 hours; teams Identity, Projects and Billing; fifty tickets RET-1001 to RET-1050 with conversations, internal notes, links and audit history; `demo-data-triage.sql` adds RET-1051 to RET-1055 with their triage, for the review queue; `demo-data-triage-mode.sql` sets the triage modes of Acme Corp and Globex and `demo-data-triage-shadow.sql` Initech's). Seed accounts are listed in `README.md`.
 - Requirements: `requirements.md`; decisions: `docs/adr/`; terms: `GLOSSARY.md`.
 - Assets: `frontend/public/favicon.svg` only. No logo, no wordmark, no product imagery.
 - `frontend/src/theme.ts` cites mockups in `analysis/design-context/mockups`; that directory is not in the repository.

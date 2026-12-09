@@ -59,6 +59,11 @@
   "dialog": {
     "close": "Zamknij okno"
   },
+  "pager": {
+    "range": "{{from}}–{{to}} z {{total}}",
+    "previous": "Poprzednie",
+    "next": "Następne"
+  },
   "tickets": {
     "title": "Zgłoszenia",
     "search": {
@@ -146,9 +151,6 @@
       "noneCustomer": "Twoja organizacja nie ma jeszcze zgłoszeń.",
       "clearSearch": "Wyczyść wyszukiwanie"
     },
-    "range": "{{from}}–{{to}} z {{total}}",
-    "previous": "Poprzednie",
-    "next": "Następne",
     "slaBreached": "SLA przekroczone",
     "desk": {
       "label": "We wszystkich zgłoszeniach:",

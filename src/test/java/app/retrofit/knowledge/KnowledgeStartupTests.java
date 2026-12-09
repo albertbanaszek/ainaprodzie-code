@@ -25,7 +25,8 @@ import app.retrofit.TestcontainersConfiguration;
 @SpringBootTest(properties = { "LITELLM_URL=" + KnowledgeStartupTests.STOPPED, "LITELLM_KEY=unused",
 		"PRESIDIO_ANALYZER_URL=" + KnowledgeStartupTests.STOPPED,
 		"PRESIDIO_ANONYMIZER_URL=" + KnowledgeStartupTests.STOPPED, "management.tracing.export.enabled=false",
-		"management.opentelemetry.tracing.export.otlp.endpoint=unused" })
+		"management.opentelemetry.tracing.export.otlp.endpoint=unused",
+		"TRIAGE_ACCOUNT_ID=00000000-0000-0000-0000-000000000000", "PHOENIX_URL=unused" })
 @Import(TestcontainersConfiguration.class)
 @ExtendWith(OutputCaptureExtension.class)
 class KnowledgeStartupTests {

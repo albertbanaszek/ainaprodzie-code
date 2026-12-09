@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Button, Link } from '@chakra-ui/react'
 import { coarsePointerStyle } from '../../test/coarse-pointer.ts'
 import { Provider } from './provider.tsx'
 import { FieldInput, FieldSelect, FieldTextarea } from './form-field.tsx'
+import { ChoiceMenu } from './choice-menu.tsx'
 import { FieldMultiSelect } from './multi-select.tsx'
 import { SearchCombobox } from './search-combobox.tsx'
 import { SegmentedToggle } from './segmented-toggle.tsx'
@@ -115,5 +117,30 @@ describe('touch floor', () => {
     expect(linkButton['min-height']).toBe('44px')
     expect(linkButton['min-width']).toBe('44px')
     expect(coarsePointerStyle(screen.getByRole('link', { name: 'RET-1042' }))).toEqual({})
+  })
+
+  it('sets 16px text on the choice menu button and its items, whatever their own size', async () => {
+    render(
+      <Provider>
+        <ChoiceMenu
+          label="Mode"
+          options={[
+            { value: 'review', label: 'Review' },
+            { value: 'automatic', label: 'Automatic' },
+          ]}
+          value="review"
+          onChange={() => {}}
+        />
+      </Provider>,
+    )
+
+    const trigger = screen.getByRole('button', { name: 'Mode, Review' })
+    await userEvent.click(trigger)
+    const items = await screen.findAllByRole('menuitemradio')
+
+    for (const control of [trigger, ...items]) {
+      expect(coarsePointerStyle(control)['font-size'], control.textContent!).toBe('16px')
+      expect(coarsePointerStyle(control)['min-height'], control.textContent!).toBe('44px')
+    }
   })
 })

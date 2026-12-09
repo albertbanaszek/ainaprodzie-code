@@ -215,6 +215,117 @@ describe('AppShell', () => {
     expect(await screen.findByText('retrofit · API 0.0.1-SNAPSHOT')).toBeTruthy()
   })
 
+  describe('review queue tab', () => {
+    const awaiting = (awaitingReview: number) => () => jsonResponse({ awaitingReview, failed: 0 })
+
+    it('shows support staff a third tab with the number of proposals awaiting review in its name', async () => {
+      stubFetch([
+        ['/api/auth/session', () => jsonResponse(SESSION)],
+        ['/api/triage/counts', awaiting(3)],
+      ])
+
+      renderRoutes(ROUTES, '/')
+
+      const navigation = await screen.findByRole('navigation', { name: 'Main navigation' })
+      const tab = await within(navigation).findByRole('link', {
+        name: 'Review queue, 3 proposals awaiting review',
+      })
+      expect(tab.getAttribute('href')).toBe('/review-queue')
+      expect(tab.getAttribute('aria-current')).toBeNull()
+      expect(
+        within(navigation)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href')),
+      ).toEqual(['/', '/knowledge', '/review-queue'])
+    })
+
+    it('says a single proposal in the singular', async () => {
+      stubFetch([
+        ['/api/auth/session', () => jsonResponse(SESSION)],
+        ['/api/triage/counts', awaiting(1)],
+      ])
+
+      renderRoutes(ROUTES, '/')
+
+      expect(
+        await screen.findByRole('link', { name: 'Review queue, 1 proposal awaiting review' }),
+      ).toBeTruthy()
+    })
+
+    it('shows no number when nothing awaits review, or before the count is known', async () => {
+      stubFetch([
+        ['/api/auth/session', () => jsonResponse(SESSION)],
+        ['/api/triage/counts', awaiting(0)],
+      ])
+
+      renderRoutes(ROUTES, '/')
+
+      const tab = await screen.findByRole('link', { name: 'Review queue' })
+      await waitFor(() => expect(tab.textContent).toBe('Review'))
+    })
+
+    it('marks the tab current on the review queue', async () => {
+      stubFetch([
+        ['/api/auth/session', () => jsonResponse(SESSION)],
+        ['/api/triage/counts', awaiting(0)],
+      ])
+
+      renderRoutes([{ path: '/review-queue', element: <AppShell /> }], '/review-queue')
+
+      expect(
+        (await screen.findByRole('link', { name: 'Review queue' })).getAttribute('aria-current'),
+      ).toBe('page')
+    })
+
+    it('keeps the review queue tab current on the triage modes page, so the phone row keeps its three tabs', async () => {
+      stubFetch([
+        ['/api/auth/session', () => jsonResponse(SESSION)],
+        ['/api/triage/counts', awaiting(0)],
+      ])
+
+      renderRoutes([{ path: '/triage-modes', element: <AppShell /> }], '/triage-modes')
+
+      const navigation = await screen.findByRole('navigation', { name: 'Main navigation' })
+      expect(
+        (await within(navigation).findByRole('link', { name: 'Review queue' })).getAttribute(
+          'aria-current',
+        ),
+      ).toBe('page')
+      expect(within(navigation).getAllByRole('link')).toHaveLength(3)
+    })
+
+    it('reads in Polish', async () => {
+      await i18n.changeLanguage('pl')
+      stubFetch([
+        ['/api/auth/session', () => jsonResponse({ ...SESSION, language: 'pl' })],
+        ['/api/triage/counts', awaiting(5)],
+      ])
+
+      renderRoutes(ROUTES, '/')
+
+      expect(
+        await screen.findByRole('link', {
+          name: 'Kolejka przeglądu, 5 propozycji czeka na przegląd',
+        }),
+      ).toBeTruthy()
+    })
+
+    it('gives a customer no tab and sends no triage request', async () => {
+      const calls = stubFetch([
+        ['/api/auth/session', () => jsonResponse({ ...SESSION, roles: ['USER'] })],
+        ['/api/triage/counts', awaiting(3)],
+      ])
+
+      renderRoutes(ROUTES, '/')
+
+      const navigation = await screen.findByRole('navigation', { name: 'Main navigation' })
+      expect(within(navigation).getAllByRole('link')).toHaveLength(2)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.queryByRole('link', { name: /Review queue/ })).toBeNull()
+      expect(calls.some((call) => call.url.includes('/triage'))).toBe(false)
+    })
+  })
+
   it('names the current section in its navigation', async () => {
     stubFetch([['/api/auth/session', () => jsonResponse(SESSION)]])
 

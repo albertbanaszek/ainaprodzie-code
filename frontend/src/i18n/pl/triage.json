@@ -1,0 +1,279 @@
+{
+  "title": "Triaż",
+  "state": {
+    "PENDING_ANALYSIS": "Czeka na analizę",
+    "ANALYZING": "Analiza w toku",
+    "AWAITING_REVIEW": "Czeka na przegląd",
+    "COMPLETED": "Zakończony",
+    "FAILED": "Nieudany"
+  },
+  "running": "Analiza trwa. Widok odświeża się sam.",
+  "delayed": "Analiza zostanie ponowiona.",
+  "failedUnknown": "Analiza się nie powiodła.",
+  "ledger": {
+    "now": "Teraz: {{value}}",
+    "same": "Bez zmian",
+    "notSet": "brak",
+    "decided": "Zdecydowano: {{value}}",
+    "sameAsDecided": "Tak samo jak zdecydowano"
+  },
+  "reviewReasons": "Powody przeglądu",
+  "reviewReason": {
+    "none": "Ta propozycja jest jednoznaczna: żaden powód przeglądu nie zatrzymuje jej dla człowieka.",
+    "INCOMPLETE_DESCRIPTION": {
+      "name": "Niepełny opis",
+      "hint": "Opis nie zawiera tego, czego potrzebuje analiza, więc wartości są częściowo zgadywane."
+    },
+    "AMBIGUOUS_CATEGORY": {
+      "name": "Niejednoznaczna kategoria",
+      "hint": "Zgłoszenie pasuje do więcej niż jednej kategorii."
+    },
+    "SEVERAL_TEAMS_FIT": {
+      "name": "Pasuje kilka zespołów",
+      "hint": "To zgłoszenie mógłby przyjąć więcej niż jeden zespół."
+    },
+    "SUSPECTED_INJECTION": {
+      "name": "Podejrzenie wstrzyknięcia",
+      "hint": "Treść zgłoszenia wygląda jak polecenie dla modelu. Przeczytaj ją, zanim zaufasz propozycji."
+    },
+    "CRITICAL_PRIORITY": {
+      "name": "Priorytet krytyczny",
+      "hint": "Zgłoszenie, które nie może czekać, nigdy nie jest ustawiane bez człowieka."
+    },
+    "NO_CLOSE_MATCH": {
+      "name": "Brak bliskiego dopasowania",
+      "hint": "Żaden artykuł ani rozwiązane zgłoszenie nie jest bliskie temu zgłoszeniu, więc propozycja opiera się wyłącznie na nim."
+    },
+    "ASSIGNED_IN_OTHER_TEAM": {
+      "name": "Przypisane w innym zespole",
+      "hint": "Zgłoszenie ma osobę przypisaną, a przeniesienie go do proponowanego zespołu ją usuwa."
+    },
+    "noneInReview": "Utworzona w trybie przeglądu: każda propozycja czeka na człowieka, więc ta nie ma powodu przeglądu."
+  },
+  "rationale": "Uzasadnienie",
+  "sources": "Źródła",
+  "footer": {
+    "analysed": "Przeanalizowano {{time}}",
+    "prompt": "Prompt {{version}}",
+    "model": "Model {{alias}}",
+    "providerModel": "Model dostawcy {{model}}",
+    "providerModelUnknown": "Model dostawcy niezapisany",
+    "tokens": "Tokeny: {{input}} wej., {{output}} wyj.",
+    "cost": "Koszt {{cost}}"
+  },
+  "nav": {
+    "title": "Przegląd",
+    "empty": "Kolejka przeglądu",
+    "label_one": "Kolejka przeglądu, {{count}} propozycja czeka na przegląd",
+    "label_few": "Kolejka przeglądu, {{count}} propozycje czekają na przegląd",
+    "label_many": "Kolejka przeglądu, {{count}} propozycji czeka na przegląd",
+    "label_other": "Kolejka przeglądu, {{count}} propozycji czeka na przegląd"
+  },
+  "page": {
+    "title": "Kolejka przeglądu",
+    "subtitle": "Propozycje triażu, które czekają na człowieka; na górze ta, która czeka najdłużej."
+  },
+  "views": {
+    "label": "Widok",
+    "awaiting": "Czeka na przegląd",
+    "failed": "Nieudane",
+    "count": {
+      "awaiting_one": "{{count}} propozycja",
+      "awaiting_few": "{{count}} propozycje",
+      "awaiting_many": "{{count}} propozycji",
+      "awaiting_other": "{{count}} propozycji",
+      "failed_one": "{{count}} nieudany triaż",
+      "failed_few": "{{count}} nieudane triaże",
+      "failed_many": "{{count}} nieudanych triaży",
+      "failed_other": "{{count}} nieudanego triażu"
+    }
+  },
+  "team": {
+    "label": "Proponowany zespół",
+    "all": "Wszystkie zespoły",
+    "mine": "Mój zespół"
+  },
+  "entry": {
+    "review": "Przejrzyj",
+    "hide": "Zwiń",
+    "reviewLabel": "Przejrzyj {{reference}}",
+    "hideLabel": "Zwiń {{reference}}",
+    "awaiting": "Czeka na przegląd od {{duration}}",
+    "awaitingNow": "Czeka na przegląd od mniej niż minuty"
+  },
+  "reviewer": {
+    "name": "Przegląda: {{name}}",
+    "you": "Przegląda: Ty",
+    "nobody": "Nikt jeszcze tego nie przejął"
+  },
+  "decisions": {
+    "label": "Przegląd zgłoszenia {{reference}}",
+    "approve": "Zatwierdź",
+    "correct": "Popraw",
+    "dismiss": "Odrzuć",
+    "take": "Przejmij",
+    "takeOver": "Przejmij",
+    "taken": "Przeglądasz teraz zgłoszenie {{reference}}.",
+    "applyCorrection": "Zastosuj poprawkę",
+    "dismissProposal": "Odrzuć propozycję",
+    "cancel": "Anuluj",
+    "reason": "Powód",
+    "reasonHint": "Zapisany przy triażu razem z Twoim imieniem i nazwiskiem."
+  },
+  "retry": {
+    "label": "Ponów",
+    "for": "Ponów triaż zgłoszenia {{reference}}"
+  },
+  "failed": {
+    "at": "Nie powiodło się {{time}}"
+  },
+  "empty": {
+    "awaiting": {
+      "title": "Nic nie czeka na przegląd",
+      "body": "Żadna propozycja triażu nie czeka na przegląd. Jednoznaczna propozycja jest stosowana bez udziału człowieka.",
+      "bodyTeam": "Żadna propozycja dla zespołu {{team}} nie czeka na przegląd.",
+      "showAll": "Pokaż wszystkie zespoły"
+    },
+    "failed": {
+      "title": "Żaden triaż nie zakończył się błędem",
+      "body": "Triaż, który się nie powiedzie, pojawi się tutaj razem z powodem, dopóki ktoś go nie ponowi."
+    }
+  },
+  "announce": {
+    "approve": "Zatwierdzono propozycję dla {{reference}}.",
+    "correct": "Poprawiono i zastosowano propozycję dla {{reference}}.",
+    "dismiss": "Odrzucono propozycję dla {{reference}}.",
+    "retried": "Triaż zgłoszenia {{reference}} znów czeka na analizę."
+  },
+  "problems": {
+    "about": "{{reference}}: {{message}}",
+    "notAwaitingReview": "Ta propozycja już nie czeka na przegląd: ktoś inny podjął decyzję albo nowsza analiza ją zastąpiła.",
+    "overridden": "Nic nie zostało zastosowane. Po analizie ktoś zmienił kategorię, priorytet lub zespół zgłoszenia albo je rozwiązał lub zamknął, więc propozycja straciła ważność.",
+    "needsAnalysisAgain": "Nic nie zostało zastosowane. Po analizie zmienił się tytuł lub opis zgłoszenia, więc zostanie ono przeanalizowane ponownie.",
+    "notFailed": "Ten triaż nie zakończył się błędem albo został już ponowiony.",
+    "ticketNotFound": "Nie znaleziono tego zgłoszenia.",
+    "unknownValue": "Wybierz jedną z dostępnych wartości."
+  },
+  "outcome": {
+    "APPLIED_AUTOMATICALLY": {
+      "title": "Zastosowana automatycznie",
+      "body": "Propozycja była jednoznaczna, więc nie musiał jej przeglądać człowiek."
+    },
+    "APPROVED": {
+      "title": "Zatwierdzona",
+      "body": "Kategoria, priorytet i zespół z propozycji zostały zastosowane w zgłoszeniu."
+    },
+    "CORRECTED": {
+      "title": "Poprawiona",
+      "body": "Poprawiona kategoria, priorytet i zespół zostały zastosowane w zgłoszeniu."
+    },
+    "DISMISSED": {
+      "title": "Odrzucona",
+      "body": "Zgłoszenie pozostało bez zmian."
+    },
+    "OVERRIDDEN": {
+      "title": "Unieważniona",
+      "body": "Po analizie ktoś zmienił kategorię, priorytet lub zespół zgłoszenia albo je rozwiązał lub zamknął, więc propozycja straciła ważność i nic nie zostało zastosowane."
+    },
+    "SHADOW": {
+      "title": "Zachowana w cieniu",
+      "body": "Propozycja jest zachowana w cieniu: nie została zastosowana, nikt jej nie przegląda, a jej wartości pozostają ukryte, dopóki nie zostaną porównane z decyzją człowieka.",
+      "comparedBody": "Propozycja została zachowana w cieniu: nie została zastosowana i nikt jej nie przeglądał. Widać ją obok tego, co człowiek zdecydował, gdy po raz pierwszy przypisał zgłoszeniu zespół."
+    },
+    "decidedBy": "Decyzja: {{name}}, {{time}}",
+    "applied": "{{field}}: {{value}} (propozycja: {{proposed}})",
+    "reason": "Powód: „{{reason}}”"
+  },
+  "modes": {
+    "title": "Tryby triażu",
+    "subtitle": "Jak daleko sięga triaż, dla wszystkich organizacji naraz i dla każdej, oraz kto kiedy to zmienił.",
+    "organizations": "Organizacje",
+    "count_one": "{{count}} organizacja",
+    "count_few": "{{count}} organizacje",
+    "count_many": "{{count}} organizacji",
+    "count_other": "{{count}} organizacji",
+    "columns": {
+      "organization": "Organizacja",
+      "mode": "Tryb triażu",
+      "numbers": "Propozycje według wersji promptu"
+    },
+    "toggle": "Tryb triażu organizacji {{organization}}",
+    "applies": "Obowiązuje: {{mode}}",
+    "appliesCapped": "Obowiązuje: {{mode}}, ograniczony pułapem",
+    "ceiling": {
+      "title": "Pułap",
+      "label": "Pułap triażu",
+      "hint": {
+        "AUTOMATIC": "Bez ograniczenia: każda organizacja działa w swoim trybie.",
+        "SHADOW": "Ograniczenie do cienia: żadna organizacja nie działa powyżej cienia, a zatrzymana pozostaje zatrzymana.",
+        "REVIEW": "Ograniczenie do przeglądu: żadna organizacja nie działa powyżej przeglądu, a ta w cieniu lub zatrzymana zachowuje własny tryb.",
+        "STOPPED": "Triaż jest zatrzymany dla wszystkich organizacji: nic nie jest analizowane. Zdejmij pułap, a każda organizacja wróci do swojego trybu."
+      },
+      "announce": "Ustawiono pułap triażu „{{mode}}”.",
+      "notSaved": "Nie zapisano pułapu triażu. {{reason}}"
+    },
+    "mode": {
+      "STOPPED": {
+        "name": "Zatrzymany",
+        "hint": "Nic nie jest analizowane. Nowe zgłoszenie czeka na analizę, a ludzie nadal rozstrzygają propozycje, które czekają."
+      },
+      "SHADOW": {
+        "name": "Cień",
+        "hint": "Propozycja powstaje, ale pozostaje poza polem widzenia: nic nie jest stosowane, nic nie czeka na człowieka, a zgłoszenia sortuje się ręcznie."
+      },
+      "REVIEW": {
+        "name": "Przegląd",
+        "hint": "Każda propozycja czeka na człowieka, także jednoznaczna."
+      },
+      "AUTOMATIC": {
+        "name": "Automatyczny",
+        "hint": "Propozycja bez powodu przeglądu jest stosowana do zgłoszenia, propozycja z powodem przeglądu czeka."
+      }
+    },
+    "saving": "Zapisywanie…",
+    "announce": "{{organization}}: ustawiono tryb triażu „{{mode}}”.",
+    "notSaved": "{{organization}}: nie zapisano trybu triażu. {{reason}}",
+    "empty": {
+      "title": "Brak organizacji",
+      "body": "Organizacje pojawią się tu, gdy powstaną."
+    },
+    "history": {
+      "title": "Historia",
+      "count_one": "{{count}} zmiana",
+      "count_few": "{{count}} zmiany",
+      "count_many": "{{count}} zmian",
+      "count_other": "{{count}} zmiany",
+      "entry": "{{organization}}: {{before}} na {{after}}",
+      "by": "Zmienił(a): {{name}}",
+      "empty": {
+        "title": "Żaden tryb nie był jeszcze zmieniany",
+        "body": "Każda zmiana trybu triażu jest tu wypisana z autorem i czasem."
+      },
+      "ceilingEntry": "Pułap: {{before}} na {{after}}"
+    },
+    "numbers": {
+      "prompt": "Prompt {{version}}",
+      "none": "Żadna propozycja nie została jeszcze rozpatrzona, zastosowana ani zachowana w cieniu.",
+      "unavailable": "Nie udało się wczytać liczb.",
+      "shadow": {
+        "none": "Żadna propozycja nie została jeszcze zachowana w cieniu.",
+        "counts": "Zachowane: {{proposals}}, porównane: {{compared}}, jeszcze nieporównane: {{notComparedYet}}.",
+        "agreement": "Zgodność: kategoria {{category}}, priorytet {{priority}}, zespół {{team}}.",
+        "agreementNone": "Zgodność: nic jeszcze nie porównano.",
+        "offByOne": "Priorytet różni się o jeden stopień: {{offByOne}} z {{compared}} porównanych.",
+        "withReviewReason": "Z powodem przeglądu: {{reasons}} z {{proposals}}."
+      },
+      "review": {
+        "none": "Żadna propozycja nie została jeszcze rozpatrzona.",
+        "outcomes": "Zatwierdzone: {{approved}}, poprawione: {{corrected}}, odrzucone: {{dismissed}}.",
+        "share": "Poprawki: {{share}} spośród zatwierdzonych i poprawionych.",
+        "shareNone": "Poprawki: nic jeszcze nie zatwierdzono ani nie poprawiono.",
+        "withoutReason": "Bez powodu przeglądu: {{approved}} z {{decided}} zatwierdzono bez zmian."
+      },
+      "automatic": {
+        "none": "Żadna propozycja nie została jeszcze zastosowana.",
+        "counts": "Zastosowane: {{applied}}, unieważnione: {{overridden}}."
+      }
+    }
+  }
+}

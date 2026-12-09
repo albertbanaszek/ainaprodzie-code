@@ -8,6 +8,8 @@ import { KnowledgePage } from './features/knowledge/knowledge-page.tsx'
 import { LoginPage } from './features/auth/login-page.tsx'
 import { SessionGate } from './features/auth/session-gate.tsx'
 import { SettingsRoute } from './features/chat/settings-page.tsx'
+import { ReviewQueueRoute } from './features/triage/review-queue-page.tsx'
+import { TriageModesRoute } from './features/triage/triage-modes-page.tsx'
 import { NewTicketPage } from './features/tickets/new-ticket-page.tsx'
 import { TicketPage } from './features/tickets/ticket-page.tsx'
 
@@ -34,6 +36,8 @@ export const routes: RouteObject[] = [
               { path: '/tickets/:reference', element: <TicketPage /> },
               { path: '/knowledge', element: <KnowledgePage /> },
               { path: '/knowledge/:id', element: <ArticlePage /> },
+              { path: '/review-queue', element: <ReviewQueueRoute /> },
+              { path: '/triage-modes', element: <TriageModesRoute /> },
               {
                 path: '/settings',
                 element: <SettingsRoute />,

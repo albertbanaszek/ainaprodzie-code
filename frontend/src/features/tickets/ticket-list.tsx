@@ -13,6 +13,8 @@ import {
   type StackedLayout,
 } from '../../components/ui/data-table.tsx'
 import { fallbackErrorKey } from '../../api/errors.ts'
+import { Pager } from '../../components/ui/pager.tsx'
+import { lastPageOf } from '../../components/ui/paging.ts'
 import { ProblemText } from '../../components/ui/problem-text.tsx'
 import { WindowPanel } from '../../components/ui/window-panel.tsx'
 import { activeLanguage } from '../../i18n/index.ts'
@@ -162,9 +164,7 @@ export function TicketList() {
   }
   const rows = (tickets.data?.items ?? []).map((ticket) => toRow(ticket))
   const total = tickets.data?.total ?? 0
-  const from = total === 0 ? 0 : page * PAGE_SIZE + 1
-  const to = Math.min(total, (page + 1) * PAGE_SIZE)
-  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1)
+  const lastPage = lastPageOf(total, PAGE_SIZE)
   // A page past the end, left behind by tickets that no longer match or by an
   // old link, moves to the last page instead of showing an empty table.
   const pastTheEnd = tickets.data !== undefined && !tickets.isPlaceholderData && page > lastPage
@@ -173,16 +173,10 @@ export function TicketList() {
   })
 
   // The next page starts at the table's top, so a reader who paged from the
-  // bottom is brought back up to it, 12px clear of the edge. The focus stays on
-  // the pager: on the first or last page the button just pressed is disabled,
-  // which would drop the focus to the body, so it passes to the other one.
+  // bottom is brought back up to it, 12px clear of the edge.
   const list = useRef<HTMLDivElement>(null)
-  const previousButton = useRef<HTMLButtonElement>(null)
-  const nextButton = useRef<HTMLButtonElement>(null)
   const turnPage = (to: number) => {
     apply({ page: to })
-    if (to === 0) nextButton.current?.focus()
-    if (to === lastPage) previousButton.current?.focus()
     const top = list.current?.querySelector('[role="table"]')?.getBoundingClientRect().top
     if (top !== undefined && top < 0) window.scrollBy({ top: top - 12 })
   }
@@ -370,50 +364,7 @@ export function TicketList() {
           </Box>
         )}
         {total > 0 && !pastTheEnd && (
-          <Flex
-            align="center"
-            justify="flex-end"
-            gap="12px"
-            px={{ base: '16px', sm: '20px' }}
-            py="12px"
-            bg="bg.subtle"
-            borderTopWidth="ink"
-            borderColor="border.control"
-          >
-            <Text
-              minW="110px"
-              textAlign="right"
-              fontFamily="mono"
-              fontSize="12px"
-              fontWeight="600"
-              letterSpacing="0.04em"
-            >
-              {t('tickets.range', { from, to, total })}
-            </Text>
-            {/* With every ticket on one page there is nowhere to turn. */}
-            {lastPage > 0 && (
-              <>
-                <Button
-                  ref={previousButton}
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 0}
-                  onClick={() => turnPage(page - 1)}
-                >
-                  {t('tickets.previous')}
-                </Button>
-                <Button
-                  ref={nextButton}
-                  variant="outline"
-                  size="sm"
-                  disabled={to >= total}
-                  onClick={() => turnPage(page + 1)}
-                >
-                  {t('tickets.next')}
-                </Button>
-              </>
-            )}
-          </Flex>
+          <Pager page={page} total={total} size={PAGE_SIZE} onPage={turnPage} />
         )}
       </WindowPanel>
     </Box>

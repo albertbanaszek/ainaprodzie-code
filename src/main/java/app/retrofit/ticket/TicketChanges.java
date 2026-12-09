@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 /// are unchecked; the command validates them against its vocabulary.
 ///
 /// Public for its [Field], through which the chat's write tools tell [TicketCommands#assign] to keep, clear or set
-/// the assignee.
+/// the assignee, and for triage, which sends a proposal's category, priority and team to [TicketCommands#update].
 public record TicketChanges(Field<String> status, Field<String> priority, Field<String> category, Field<UUID> teamId,
 		Field<UUID> assigneeId, Field<String> resolution) {
 

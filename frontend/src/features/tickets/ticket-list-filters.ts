@@ -84,11 +84,11 @@ function member<V extends string>(keys: Record<V, string>, value: string | null)
 }
 
 /** Lower case, as the API writes ids, so an id from the URL matches the one in a list. */
-function uuid(value: string | null): string | undefined {
+export function uuid(value: string | null): string | undefined {
   return value !== null && UUID.test(value) ? value.toLowerCase() : undefined
 }
 
-function page(value: string | null): number {
+export function page(value: string | null): number {
   const number = value !== null && PAGE.test(value) ? Number(value) : 0
   return number <= MAX_PAGE ? number : 0
 }

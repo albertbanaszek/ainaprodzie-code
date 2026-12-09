@@ -11,6 +11,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -246,6 +247,30 @@ public class TicketQueries {
 							comments(row.id(), caller), history(row.id(), caller), links(row.id(), caller),
 							policy.allowedActions(), policy.nextStatuses(), policy.fieldsEditable(), policy.refusals());
 				});
+	}
+
+	/// The tickets with these references that the caller may see, in no order, for a caller that holds a list of its
+	/// own and shows each entry's ticket beside it, as triage's review queue does. A reference that is none, or of a
+	/// ticket the caller may not see, is left out.
+	public List<TicketSummary> summaries(Caller caller, Collection<String> references) {
+		var numbers = references.stream().flatMap(reference -> TicketReference.parse(reference).stream())
+				.map(TicketReference::number).toList();
+		if (numbers.isEmpty()) {
+			return List.of();
+		}
+		var query = new Conditions(caller, clock.instant());
+		query.add("t.number IN (:numbers)", "numbers", numbers);
+		return jdbc.sql(SUMMARY_COLUMNS + "\n" + SUMMARY_FROM + query.where())
+				.params(query.params)
+				.query((rs, rowNum) -> summary(rs))
+				.list();
+	}
+
+	/// As [#find(Caller, String)] with the ticket's row locked until the enclosing transaction ends, for a caller that
+	/// decides on what it read and then writes through [TicketCommands]: no other write lands in between. Triage reads
+	/// a ticket so before it applies a proposal (triage ADR 0005).
+	public Optional<TicketDetails> findLocked(Caller caller, String reference) {
+		return findState(caller, reference, true).flatMap(_ -> find(caller, reference));
 	}
 
 	/// Every organization's resolved and closed tickets that carry a resolution, read for no caller: the knowledge base

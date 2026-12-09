@@ -57,6 +57,7 @@ class AnsweringModelRecorderTests extends RandomPortContext {
 
 		assertThat(ask()).last().isInstanceOf(ChatEvent.Done.class);
 
+		assertThat(recorder.answered()).containsExactly(entry("chat-gemini", List.of("anthropic/claude-haiku-5-5")));
 		assertThat(recorder.take()).containsExactly(entry("chat-gemini", List.of("anthropic/claude-haiku-5-5")));
 		assertThat(recorder.take()).isEmpty();
 	}

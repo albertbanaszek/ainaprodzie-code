@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202612090659-dev-seed-triage-shadow
+      author: retrofit
+      context: dev
+      comment: >-
+        Initech in shadow mode, so a ticket it raises is analysed and its proposal kept to itself on the demo data
+        (triage ADR 0010). It is the mode an organization without one is in, stored here so the demo data shows all
+        three of the modes it sets. The seeded tickets and proposals stay as they were.
+      changes:
+        - sqlFile:
+            path: ../../seed/demo-data-triage-shadow.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
+      rollback:
+        - sql:
+            sql: |
+              DELETE FROM triage_mode WHERE organization_id = '00000000-0000-0000-0000-0000000b0003';

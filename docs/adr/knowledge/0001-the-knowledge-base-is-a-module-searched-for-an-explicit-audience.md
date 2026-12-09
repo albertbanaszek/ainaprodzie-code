@@ -1,6 +1,8 @@
 # The knowledge base is a module searched for an explicit audience
 
-The knowledge base lives in its own package `app.retrofit.knowledge` and in `frontend/src/features/knowledge`, with its own changelog files and i18n bundle. Its one public entry point for reading is `KnowledgeSearch.search(query, audience)`. The audience is a sealed type, `Support` or `Customer(organizationId)`, and the search never reads the session or a user id: what a search may return depends only on the audience. The chat's tool turns the signed-in caller into an audience (knowledge ADR 0005), and lesson 4's triage names its audience itself.
+The knowledge base lives in its own package `app.retrofit.knowledge` and in `frontend/src/features/knowledge`, with its own changelog files and i18n bundle. Its public entry point for reading is `KnowledgeSearch.search(query, audience)`, and on `lesson-4` there is a second one, `KnowledgeArticles.inCollection(collection, audience)`: the articles of a collection, each in full with its sections in order, for what a reader must be given whatever the query. The audience is a sealed type, `Support` or `Customer(organizationId)`, and on `lesson-4` also `SupportFor(organizationId)`, and neither read ever reads the session or a user id: what a read may return depends only on the audience. The chat's tool turns the signed-in caller into an audience (knowledge ADR 0005), and lesson 4's triage searches as `SupportFor` the ticket's organization: public and internal chunks and that organization's, so that another organization's SLA addendum never decides a ticket's priority. It reads the collection `SLA addenda` for the same audience, because a search can miss the addendum of the ticket's own organization (triage ADR 0001).
+
+The second read filters with the search's condition of who reads what, in SQL (knowledge ADR 0002), and leaves out superseded articles as the search does (knowledge ADR 0006). The caller names the collection, so the knowledge base learns nothing about triage.
 
 The dependency runs one way, as chat ADR 0001 sets it for the chat: the chat calls the knowledge base, the knowledge base reads tickets, and nothing in the base imports from it. The app has to build and run with the knowledge base removed, and with the chat removed while the knowledge base stays. The knowledge base's footprint is its own folders plus these seams:
 
@@ -22,6 +24,7 @@ The reason is the lesson's outcome: a knowledge base prepared for a process agen
 
 - **The knowledge base inside the chat package.** This was rejected because triage would then import the chat, or copy its search.
 - **A search keyed by the caller's id**, as `TicketQueries` is. This was rejected for the reasons above: the result depends on the audience, not on the person, and the process agent has no person.
+- **A read of an organization's SLA addendum**, in place of a collection's articles. This was rejected because the knowledge base would then know which of its articles triage treats as policy; a collection is a term of its own.
 
 ## Consequences
 

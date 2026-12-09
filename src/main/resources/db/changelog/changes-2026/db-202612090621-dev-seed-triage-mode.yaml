@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202612090621-dev-seed-triage-mode
+      author: retrofit
+      context: dev
+      comment: >-
+        Acme Corp in automatic mode and Globex in review mode, so a clear-cut proposal for a Globex ticket waits in the
+        review queue on the demo data. The seeded tickets and proposals stay as they were.
+      changes:
+        - sqlFile:
+            path: ../../seed/demo-data-triage-mode.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
+      rollback:
+        - sql:
+            sql: |
+              DELETE FROM triage_mode
+              WHERE organization_id IN ('00000000-0000-0000-0000-0000000b0001',
+                  '00000000-0000-0000-0000-0000000b0002');

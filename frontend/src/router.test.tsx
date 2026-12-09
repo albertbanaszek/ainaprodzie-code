@@ -55,4 +55,50 @@ describe('router', () => {
     expect(await screen.findByText('Page not found')).toBeTruthy()
     expect(calls.some((call) => call.url.includes('/api/chat/settings'))).toBe(false)
   })
+
+  it('shows a customer not found at /review-queue, inside the shell and with no triage request', async () => {
+    const calls = stubFetch([['/api/auth/session', () => jsonResponse(SESSION)]])
+
+    renderAt('/review-queue')
+
+    expect(await screen.findByText('Page not found')).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeTruthy()
+    expect(calls.some((call) => call.url.includes('/triage'))).toBe(false)
+  })
+
+  it('shows a customer not found at /triage-modes, inside the shell and with no triage request', async () => {
+    const calls = stubFetch([['/api/auth/session', () => jsonResponse(SESSION)]])
+
+    renderAt('/triage-modes')
+
+    expect(await screen.findByText('Page not found')).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeTruthy()
+    expect(calls.some((call) => call.url.includes('/triage'))).toBe(false)
+  })
+
+  it('renders /triage-modes as the triage modes page for support staff', async () => {
+    stubFetch([
+      ['/api/auth/session', () => jsonResponse({ ...SESSION, roles: ['SUPPORT'] })],
+      ['/api/triage/counts', () => jsonResponse({ awaitingReview: 0, failed: 0 })],
+      ['/api/triage/mode-changes', () => jsonResponse({ items: [], total: 0 })],
+      ['/api/triage/modes', () => jsonResponse({ items: [] })],
+    ])
+
+    renderAt('/triage-modes')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Triage modes' })).toBeTruthy()
+  })
+
+  it('renders /review-queue as the review queue for support staff', async () => {
+    stubFetch([
+      ['/api/auth/session', () => jsonResponse({ ...SESSION, roles: ['SUPPORT'] })],
+      ['/api/triage/counts', () => jsonResponse({ awaitingReview: 0, failed: 0 })],
+      ['/api/triage/review-queue', () => jsonResponse({ items: [], total: 0 })],
+      ['/api/teams', () => jsonResponse([])],
+    ])
+
+    renderAt('/review-queue')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Review queue' })).toBeTruthy()
+  })
 })

@@ -8,6 +8,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,8 +20,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/// The stored chunks, as the import writes them (knowledge ADR 0003) and the search reads them for an audience
-/// (knowledge ADR 0002).
+/// The stored chunks, as the import writes them (knowledge ADR 0003) and the search and the reads of articles read
+/// them for an audience (knowledge ADR 0002).
 @Repository
 class KnowledgeChunks {
 
@@ -176,40 +177,68 @@ class KnowledgeChunks {
 	/// such article and when the audience may not read it, which a caller must not tell apart.
 	Optional<StoredArticle> article(String id, Audience audience) {
 		var statement = jdbc.sql("""
-				SELECT title, headings, collection, updated_on, visibility, organization_id, text
+				SELECT source_id, title, headings, collection, updated_on, visibility, organization_id, text
 				FROM knowledge_chunk
 				WHERE source_kind = 'ARTICLE' AND source_id = :id AND %s
 				ORDER BY ordinal
 				""".formatted(readableBy(audience)))
 				.param("id", id);
-		var rows = bindAudience(statement, audience)
-				.query((rs, rowNum) -> new StoredArticle(id, rs.getString("title"), rs.getString("collection"),
-						rs.getObject("updated_on", LocalDate.class), visibility(rs),
+		return articles(bindAudience(statement, audience)).stream().findFirst();
+	}
+
+	/// The articles of `collection` that `audience` may read, in the order of their ids, each with its sections in
+	/// order. Superseded articles are left out, as the search leaves them out (knowledge ADR 0006).
+	List<StoredArticle> articles(String collection, Audience audience) {
+		var statement = jdbc.sql("""
+				SELECT source_id, title, headings, collection, updated_on, visibility, organization_id, text
+				FROM knowledge_chunk
+				WHERE source_kind = 'ARTICLE' AND collection = :collection AND NOT superseded AND %s
+				ORDER BY source_id, ordinal
+				""".formatted(readableBy(audience)))
+				.param("collection", collection);
+		return articles(bindAudience(statement, audience));
+	}
+
+	/// The articles of a statement that returns their chunks, each article's together and in order: every chunk is
+	/// read as an article of one section, and the chunks of one article are joined.
+	private static List<StoredArticle> articles(JdbcClient.StatementSpec chunks) {
+		var ofOneSection = chunks
+				.query((rs, rowNum) -> new StoredArticle(rs.getString("source_id"), rs.getString("title"),
+						rs.getString("collection"), rs.getObject("updated_on", LocalDate.class), visibility(rs),
 						List.of(new Source.Section(headings(rs), rs.getString("text")))))
 				.list();
-		if (rows.isEmpty()) {
-			return Optional.empty();
-		}
-		var first = rows.getFirst();
-		return Optional.of(new StoredArticle(id, first.title(), first.collection(), first.updatedOn(),
-				first.visibility(), rows.stream().flatMap(row -> row.sections().stream()).toList()));
+		return ofOneSection.stream()
+				.collect(Collectors.groupingBy(StoredArticle::id, LinkedHashMap::new, Collectors.toList()))
+				.values()
+				.stream()
+				.map(parts -> {
+					var first = parts.getFirst();
+					return new StoredArticle(first.id(), first.title(), first.collection(), first.updatedOn(),
+							first.visibility(), parts.stream().flatMap(part -> part.sections().stream()).toList());
+				})
+				.toList();
 	}
 
 	/// The one rule of who reads what (knowledge ADR 0002), as a condition on `knowledge_chunk`: support staff read
-	/// every chunk, a customer the public ones and those of their organization.
+	/// every chunk, a customer the public ones and those of their organization, and support staff for one organization
+	/// those and the internal ones.
 	private static String readableBy(Audience audience) {
 		return switch (audience) {
 			case Audience.Support _ -> "TRUE";
 			case Audience.Customer _ ->
 				"(visibility = 'PUBLIC' OR (visibility = 'ORGANIZATION' AND organization_id = :organizationId))";
+			case Audience.SupportFor _ -> "(visibility IN ('PUBLIC', 'INTERNAL')"
+					+ " OR (visibility = 'ORGANIZATION' AND organization_id = :organizationId))";
 		};
 	}
 
 	/// Binds the parameter that [#readableBy(Audience)]'s condition names.
 	private static JdbcClient.StatementSpec bindAudience(JdbcClient.StatementSpec statement, Audience audience) {
-		return audience instanceof Audience.Customer(var organizationId)
-				? statement.param("organizationId", organizationId)
-				: statement;
+		return switch (audience) {
+			case Audience.Support _ -> statement;
+			case Audience.Customer(var organizationId) -> statement.param("organizationId", organizationId);
+			case Audience.SupportFor(var organizationId) -> statement.param("organizationId", organizationId);
+		};
 	}
 
 	private static Visibility visibility(ResultSet rs) throws SQLException {

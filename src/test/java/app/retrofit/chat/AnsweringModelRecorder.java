@@ -1,6 +1,7 @@
 package app.retrofit.chat;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 /// longer names the alias that was asked.
 ///
 /// Only an answer counts, a 2xx response that carries the header: a refusal and the SDK's retry of it record nothing.
-final class AnsweringModelRecorder {
+public final class AnsweringModelRecorder {
 
 	static final String PROVIDER_MODEL_HEADER = "x-litellm-model-name";
 
@@ -33,14 +34,32 @@ final class AnsweringModelRecorder {
 	private final Map<String, Set<String>> providerModels = new LinkedHashMap<>();
 
 	/// The provider models that answered since the last call, for each alias in the order they first answered.
-	synchronized Map<String, List<String>> take() {
-		var taken = new LinkedHashMap<String, List<String>>();
-		providerModels.forEach((alias, models) -> taken.put(alias, List.copyOf(models)));
+	public synchronized Map<String, List<String>> take() {
+		var taken = answered();
 		providerModels.clear();
 		return taken;
 	}
 
-	private synchronized void answered(String alias, String providerModel) {
+	/// What [#take()] would return now, left in place: for a context whose classes each read every answer so far,
+	/// as triage's evaluations do.
+	public synchronized Map<String, List<String>> answered() {
+		var answered = new LinkedHashMap<String, List<String>>();
+		providerModels.forEach((alias, models) -> answered.put(alias, List.copyOf(models)));
+		return answered;
+	}
+
+	/// How a report names an alias: with the provider model that answered for it, with every one of them in the
+	/// order they first answered when more than one did, or as not called.
+	public static String named(String alias, Collection<String> providerModels) {
+		var providerModel = switch (providerModels.size()) {
+			case 0 -> "not called";
+			case 1 -> providerModels.iterator().next();
+			default -> "mixed: " + String.join(", ", providerModels);
+		};
+		return alias + " (" + providerModel + ")";
+	}
+
+	private synchronized void add(String alias, String providerModel) {
 		providerModels.computeIfAbsent(alias, each -> new LinkedHashSet<>()).add(providerModel);
 	}
 
@@ -55,7 +74,7 @@ final class AnsweringModelRecorder {
 		if (response.isSuccessful() && providerModel != null && body != null && !body.isOneShot()) {
 			var alias = requestedAlias(body);
 			if (alias != null) {
-				answered(alias, providerModel);
+				add(alias, providerModel);
 			}
 		}
 		return response;
@@ -75,7 +94,7 @@ final class AnsweringModelRecorder {
 
 	/// The recorder as an interceptor of the model client, beside the app's own.
 	@TestConfiguration(proxyBeanMethods = false)
-	static class Wiring {
+	public static class Wiring {
 
 		@Bean
 		AnsweringModelRecorder answeringModelRecorder() {

@@ -312,7 +312,7 @@ export interface paths {
             cookie?: never;
         };
         /** How many tickets each of support staff's list views holds and how many need a person now, over every ticket whatever a list's search or filters */
-        get: operations["counts"];
+        get: operations["counts_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -408,6 +408,244 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/{reference}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A ticket's triage state with the proposal of its latest analysis, unless it is kept in shadow */
+        get: operations["getTriage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{reference}/triage/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve the proposal: its category, priority and team are applied to the ticket as the caller */
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{reference}/triage/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct the proposal: its category, priority and team are applied to the ticket as the caller, each one the request gives in place of the proposed one */
+        post: operations["correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{reference}/triage/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss the proposal: the ticket stays as it is and the reason is recorded */
+        post: operations["dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{reference}/triage/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed triage: it returns to pending analysis with every attempt ahead of it */
+        post: operations["retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{reference}/triage/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the ticket's proposal awaiting review: everyone sees the caller as its reviewer, and nobody is kept from deciding it */
+        post: operations["take"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/ceiling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the ceiling over every organization's triage mode: the mode that applies to an organization is the lower of its own and the ceiling. The last write wins, and a change is added to the history of mode changes */
+        put: operations["changeCeiling"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many proposals await review and how many triages have failed */
+        get: operations["counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page of the failed triages, the one that failed last first */
+        get: operations["failed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/mode-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page of the history of triage mode changes, the latest first */
+        get: operations["modeChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/modes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every organization with its triage mode, by organization name */
+        get: operations["modes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/modes/{organizationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the triage mode of an organization. The last write wins, and a change is added to the history of mode changes */
+        put: operations["changeMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the proposals of every organization are doing, by organization name and prompt version: the decisions of those made in review mode and the applications of those made in automatic mode */
+        get: operations["numbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page of the review queue: the proposals awaiting review, the one that has waited longest first */
+        get: operations["reviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -418,11 +656,28 @@ export interface components {
             /** @description An internal note, visible to support staff only; false when absent */
             internal?: boolean;
         };
+        ApproveProposalRequest: {
+            /**
+             * Format: uuid
+             * @description The proposal the reviewer read, which must be the ticket's latest
+             */
+            proposalId: string;
+        };
         ArticleSection: {
             /** @description The headings above the section, outermost first, such as ["Changing the plan", "Downgrading"]; empty for the introduction */
             headings: string[];
             /** @description In Markdown */
             text: string;
+        };
+        AutomaticNumbers: {
+            /** Format: int64 */
+            applied: number;
+            /** Format: int64 */
+            overridden: number;
+        };
+        ChangeModeRequest: {
+            /** @description STOPPED, SHADOW, REVIEW or AUTOMATIC */
+            mode: string;
         };
         ChatConfirmationEvent: {
             action: components["schemas"]["ProposedAction"];
@@ -604,6 +859,22 @@ export interface components {
             /** @description At most 2,000 characters; replaces the stored resolution, while a blank or absent one keeps it */
             resolution?: string;
         };
+        CorrectProposalRequest: {
+            /** @description BUG, QUESTION or FEATURE_REQUEST; the proposed category when absent */
+            category?: string;
+            /** @description LOW, NORMAL, HIGH or CRITICAL; the proposed priority when absent */
+            priority?: string;
+            /**
+             * Format: uuid
+             * @description The proposal the reviewer read, which must be the ticket's latest
+             */
+            proposalId: string;
+            /**
+             * Format: uuid
+             * @description The proposed team when absent
+             */
+            teamId?: string;
+        };
         CreateTicketRequest: {
             /** @description BUG, QUESTION or FEATURE_REQUEST */
             category?: string;
@@ -628,6 +899,30 @@ export interface components {
              * @description The organization's tickets waiting for customer: support staff await an answer
              */
             waitingForCustomer: number;
+        };
+        DismissProposalRequest: {
+            /**
+             * Format: uuid
+             * @description The proposal the reviewer read, which must be the ticket's latest
+             */
+            proposalId: string;
+            /** @description 1 to 500 characters after trimming */
+            reason: string;
+        };
+        FailedTriage: {
+            /** Format: date-time */
+            failedAt: string;
+            /** @description Why the last analysis did not end in a proposal, in English */
+            failureReason: string | null;
+            ticket: components["schemas"]["TicketSummary"];
+        };
+        FailedTriagePage: {
+            items: components["schemas"]["FailedTriage"][];
+            /**
+             * Format: int64
+             * @description Failed triages on all pages together
+             */
+            total: number;
         };
         KnowledgeArticle: {
             collection: string;
@@ -716,6 +1011,49 @@ export interface components {
             id: string;
             name: string;
         };
+        OrganizationModes: {
+            /**
+             * @description The ceiling over every organization's mode: the mode that applies to an organization is the lower of its own and this
+             * @enum {string}
+             */
+            ceiling: "STOPPED" | "SHADOW" | "REVIEW" | "AUTOMATIC";
+            items: components["schemas"]["OrganizationTriageMode"][];
+        };
+        OrganizationTriageMode: {
+            /**
+             * @description The lower of the mode and the ceiling: the one the worker works by
+             * @enum {string}
+             */
+            applying: "STOPPED" | "SHADOW" | "REVIEW" | "AUTOMATIC";
+            /**
+             * @description The stored mode, or the one an organization without a stored mode is in
+             * @enum {string}
+             */
+            mode: "STOPPED" | "SHADOW" | "REVIEW" | "AUTOMATIC";
+            organization: components["schemas"]["NamedRef"];
+        };
+        OrganizationTriageNumbers: {
+            organization: components["schemas"]["NamedRef"];
+            /** @description One entry per prompt version of a proposal that was decided or applied, or kept in shadow, the version of the newest proposal first; empty for an organization with none */
+            versions: components["schemas"]["PromptVersionNumbers"][];
+        };
+        PersonsValues: {
+            /**
+             * @description The category the person left or chose; null for a ticket whose category nobody set, which no proposed category equals
+             * @enum {string|null}
+             */
+            category: "BUG" | "QUESTION" | "FEATURE_REQUEST" | null;
+            /**
+             * @description The priority the person left or chose
+             * @enum {string}
+             */
+            priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
+            /**
+             * @description The name of the team the person gave the ticket, as the audit history spells it; team names are unique
+             * @example Billing
+             */
+            team: string;
+        };
         ProblemDetail: {
             detail?: string;
             /** Format: uri */
@@ -728,6 +1066,12 @@ export interface components {
             title?: string;
             /** Format: uri */
             type?: string;
+        };
+        PromptVersionNumbers: {
+            automatic: components["schemas"]["AutomaticNumbers"];
+            promptVersion: string;
+            review: components["schemas"]["ReviewNumbers"];
+            shadow: components["schemas"]["ShadowNumbers"];
         };
         ProposalConflict: {
             /**
@@ -830,6 +1174,46 @@ export interface components {
              */
             waitingSeconds: number;
         };
+        ReviewNumbers: {
+            /**
+             * Format: int64
+             * @description Approved, which includes a correction that changed none of the three values (triage ADR 0005)
+             */
+            approved: number;
+            /**
+             * Format: int64
+             * @description Of those without a review reason, how many a reviewer approved unchanged
+             */
+            approvedWithoutReviewReason: number;
+            /** Format: int64 */
+            corrected: number;
+            /**
+             * Format: double
+             * @description corrected / (approved + corrected), from 0 to 1; null when none was approved or corrected, a dismissal being in neither term
+             */
+            correctionShare: number | null;
+            /**
+             * Format: int64
+             * @description Of the decided proposals, how many had no review reason
+             */
+            decidedWithoutReviewReason: number;
+            /** Format: int64 */
+            dismissed: number;
+        };
+        ReviewQueueEntry: {
+            proposal: components["schemas"]["TriageProposal"];
+            /** @description The support staff member who took the proposal; null when nobody did */
+            reviewer: components["schemas"]["NamedRef"] | null;
+            ticket: components["schemas"]["TicketSummary"];
+        };
+        ReviewQueuePage: {
+            items: components["schemas"]["ReviewQueueEntry"][];
+            /**
+             * Format: int64
+             * @description Proposals on all pages together
+             */
+            total: number;
+        };
         SessionUser: {
             displayName: string;
             email: string;
@@ -841,6 +1225,45 @@ export interface components {
              */
             language: "en" | "pl";
             roles: ("USER" | "SUPPORT")[];
+        };
+        ShadowNumbers: {
+            /**
+             * Format: double
+             * @description Of the compared proposals, the share with a category equal to the person's, from 0 to 1; a category the person left empty equals none. Null when none is compared
+             */
+            categoryAgreement: number | null;
+            /**
+             * Format: int64
+             * @description Of the proposals, those whose ticket a person has given a team, which is the point they are compared at
+             */
+            compared: number;
+            /**
+             * Format: int64
+             * @description Of the proposals, those whose ticket no person has given a team yet; a count of its own, never a miss
+             */
+            notComparedYet: number;
+            /**
+             * Format: double
+             * @description Of the compared proposals, the share with a priority equal to the person's, from 0 to 1; null when none is compared
+             */
+            priorityAgreement: number | null;
+            /**
+             * Format: int64
+             * @description Of the compared proposals, those whose priority is exactly one step from the person's on the ladder of low, normal, high and critical; an equal priority is not one
+             */
+            priorityOffByOneStep: number;
+            /** Format: int64 */
+            proposals: number;
+            /**
+             * Format: double
+             * @description Of the compared proposals, the share with a team equal to the person's, by name, from 0 to 1; null when none is compared
+             */
+            teamAgreement: number | null;
+            /**
+             * Format: int64
+             * @description Of the proposals, how many had a review reason
+             */
+            withReviewReason: number;
         };
         Team: {
             description: string;
@@ -976,6 +1399,164 @@ export interface components {
             unansweredCustomerCommentAt: string | null;
             /** Format: date-time */
             updatedAt: string;
+        };
+        TicketTriage: {
+            /** @description Why the latest analysis did not end in a proposal, in English; null once one did or support staff retried the triage */
+            failureReason: string | null;
+            /**
+             * @description How a completed triage ended; null until it is completed
+             * @enum {string|null}
+             */
+            outcome: "APPLIED_AUTOMATICALLY" | "APPROVED" | "CORRECTED" | "DISMISSED" | "OVERRIDDEN" | "SHADOW" | null;
+            /** @description What a person decided, to set beside a shadow proposal: the ticket's category, priority and team right after a person first gave it a team; null for a proposal that is not a shadow one, and while no person has */
+            personsValues: components["schemas"]["PersonsValues"] | null;
+            /** @description The latest analysis's proposal; null while it is kept in shadow, which hides its values, rationale and sources until a person has given the ticket a team and `personsValues` can be set beside it (triage ADR 0010) */
+            proposal: components["schemas"]["TriageProposal"] | null;
+            /** @description The support staff member who took the proposal awaiting review; null when nobody did */
+            reviewer: components["schemas"]["NamedRef"] | null;
+            /** @description Whether the latest analysis's proposal was made in shadow mode, which is the reason `proposal` is null while it is hidden */
+            shadowProposal: boolean;
+            /**
+             * @description null for a ticket raised before triage existed, which has none
+             * @enum {string|null}
+             */
+            state: "PENDING_ANALYSIS" | "ANALYZING" | "AWAITING_REVIEW" | "COMPLETED" | "FAILED" | null;
+        };
+        TriageCeiling: {
+            /** @enum {string} */
+            mode: "STOPPED" | "SHADOW" | "REVIEW" | "AUTOMATIC";
+        };
+        TriageCounts: {
+            /**
+             * Format: int64
+             * @description Proposals awaiting review
+             */
+            awaitingReview: number;
+            /**
+             * Format: int64
+             * @description Failed triages, which wait for a retry
+             */
+            failed: number;
+        };
+        TriageDecision: {
+            /**
+             * @description The category applied; null for a dismissal
+             * @enum {string|null}
+             */
+            category: "BUG" | "QUESTION" | "FEATURE_REQUEST" | null;
+            /** Format: date-time */
+            decidedAt: string;
+            decidedBy: components["schemas"]["NamedRef"];
+            /** @description Why the proposal was dismissed; null when it was applied */
+            dismissalReason: string | null;
+            /**
+             * @description The priority applied; null for a dismissal
+             * @enum {string|null}
+             */
+            priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL" | null;
+            /** @description The team applied; null for a dismissal */
+            team: components["schemas"]["NamedRef"] | null;
+        };
+        TriageModeChange: {
+            /** @enum {string} */
+            after: "STOPPED" | "SHADOW" | "REVIEW" | "AUTOMATIC";
+            /**
+             * @description The mode the organization was in before, which for its first change is the one an organization without a stored mode is in
+             * @enum {string}
+             */
+            before: "STOPPED" | "SHADOW" | "REVIEW" | "AUTOMATIC";
+            /** Format: date-time */
+            changedAt: string;
+            changedBy: components["schemas"]["NamedRef"];
+            /** @description The organization whose mode changed, none for a change of the ceiling */
+            organization: components["schemas"]["NamedRef"] | null;
+        };
+        TriageModeChanges: {
+            items: components["schemas"]["TriageModeChange"][];
+            /**
+             * Format: int64
+             * @description Changes on all pages together
+             */
+            total: number;
+        };
+        TriageNumbers: {
+            /** @description Every organization, by name */
+            items: components["schemas"]["OrganizationTriageNumbers"][];
+        };
+        TriageProposal: {
+            /**
+             * @description The ticket's category when it was analysed
+             * @enum {string|null}
+             */
+            analyzedCategory: "BUG" | "QUESTION" | "FEATURE_REQUEST" | null;
+            /**
+             * @description The ticket's priority when it was analysed
+             * @enum {string}
+             */
+            analyzedPriority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
+            /** @description The ticket's team when it was analysed */
+            analyzedTeam: components["schemas"]["NamedRef"] | null;
+            /** @enum {string} */
+            category: "BUG" | "QUESTION" | "FEATURE_REQUEST";
+            /** @description What LiteLLM charged for the analysis's model calls, in US dollars; null when it reported no cost */
+            costUsd: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The reviewer's decision; null while nobody has decided, and for a proposal applied automatically, overridden or replaced by a later analysis */
+            decision: components["schemas"]["TriageDecision"] | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description Of every model call of the analysis, the repair included
+             */
+            inputTokens: number;
+            /**
+             * @description The triage mode that applied to the ticket's organization when the proposal was stored, which a later change of the organization's mode does not change; automatic for a proposal stored before modes existed
+             * @enum {string}
+             */
+            mode: "STOPPED" | "SHADOW" | "REVIEW" | "AUTOMATIC";
+            /**
+             * @description The LiteLLM alias the analysis called
+             * @example triage
+             */
+            modelAlias: string;
+            /**
+             * Format: int32
+             * @description Of every model call of the analysis, the repair included
+             */
+            outputTokens: number;
+            /** @enum {string} */
+            priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
+            /**
+             * @description The first 12 hex digits of the SHA-256 of the prompt
+             * @example 3f9c2a71b0de
+             */
+            promptVersion: string;
+            /**
+             * @description The provider model that answered the analysis's last model call, as LiteLLM named it, which differs from the alias's own when a fallback answered; null for a proposal stored before it was recorded, or when LiteLLM named none
+             * @example gemini/gemini-3.5-flash-lite
+             */
+            providerModel: string | null;
+            /** @description Why these values, in English whatever the ticket's language */
+            rationale: string;
+            /** @description Why the proposal waits for a person; empty for a clear-cut proposal */
+            reviewReasons: ("INCOMPLETE_DESCRIPTION" | "AMBIGUOUS_CATEGORY" | "SEVERAL_TEAMS_FIT" | "SUSPECTED_INJECTION" | "CRITICAL_PRIORITY" | "NO_CLOSE_MATCH" | "ASSIGNED_IN_OTHER_TEAM")[];
+            /** @description The articles and resolved tickets the rationale draws on */
+            sources: components["schemas"]["TriageProposalSource"][];
+            team: components["schemas"]["NamedRef"];
+            /** @description The analysis's trace, 32 lowercase hex characters; null when the analysis was not traced */
+            traceId: string | null;
+        };
+        TriageProposalSource: {
+            /**
+             * @description An article's id, or a ticket's reference number
+             * @example prioritization-rules
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "ARTICLE" | "TICKET";
+            title: string;
         };
         UpdateTicketRequest: {
             /**
@@ -1878,7 +2459,7 @@ export interface operations {
             };
         };
     };
-    counts: {
+    counts_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2424,6 +3005,706 @@ export interface operations {
                 };
             };
             /** @description Problem type slug: validation (errors[].code linkedReference.self) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getTriage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The triage; every field null and shadowProposal false for a ticket raised before triage existed. A proposal made in shadow mode is not returned: proposal is null and shadowProposal true */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketTriage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: ticket/not-found (no such ticket, or the signed-in user is a customer, who sees no triage) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description The triage, completed as approved; also for an approval that already stands */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketTriage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: ticket/not-found (no such ticket, or the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-awaiting-review (decided already, or not the ticket's latest proposal), triage/overridden (a person changed the ticket's category, priority or team, or resolved or closed it, since the analysis: nothing is applied and the triage is completed) or triage/needs-analysis-again (the title or description changed since the analysis: nothing is applied and the triage returns to pending analysis) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code field.required) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    correct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description The triage, completed as corrected, or as approved when the request changes none of the proposed values; also for a correction that already stands */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketTriage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: ticket/not-found (no such ticket, or the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-awaiting-review, triage/overridden or triage/needs-analysis-again, as for an approval */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code field.required, category.unknown, priority.unknown or teamId.unknown) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    dismiss: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description The triage, completed as dismissed; also for a dismissal with this reason that already stands */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketTriage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: ticket/not-found (no such ticket, or the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-awaiting-review (decided already, or not the ticket's latest proposal) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code field.required, field.too-long or field.invalid) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The triage, pending analysis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketTriage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: ticket/not-found (no such ticket, or the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-failed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    take: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The triage, with the caller as the reviewer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketTriage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: ticket/not-found (no such ticket, or the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-awaiting-review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeCeiling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeModeRequest"];
+            };
+        };
+        responses: {
+            /** @description The ceiling */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TriageCeiling"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code field.required for a blank mode, mode.unknown) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TriageCounts"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    failed: {
+        parameters: {
+            query?: {
+                /** @description Counts from 0 */
+                page?: number;
+                /** @description 1 to 100 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page and the number of failed triages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FailedTriagePage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code page.invalid or size.invalid) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    modeChanges: {
+        parameters: {
+            query?: {
+                /** @description Counts from 0 */
+                page?: number;
+                /** @description 1 to 100 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page and the number of changes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TriageModeChanges"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code page.invalid or size.invalid) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    modes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organizations and their modes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrganizationModes"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeModeRequest"];
+            };
+        };
+        responses: {
+            /** @description The organization with the mode it is in now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrganizationTriageMode"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer), or organization/not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code field.required for a blank mode, mode.unknown) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    numbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The numbers, read from the database on each request; an organization with no decided or applied proposal has no version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TriageNumbers"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    reviewQueue: {
+        parameters: {
+            query?: {
+                /** @description Only the proposals for this team */
+                teamId?: string;
+                /** @description Counts from 0 */
+                page?: number;
+                /** @description 1 to 100 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page and the number of proposals awaiting review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewQueuePage"];
+                };
+            };
+            /** @description Problem type slug: auth/unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: triage/not-found (the signed-in user is a customer) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Problem type slug: validation (errors[].code page.invalid or size.invalid) */
             422: {
                 headers: {
                     [name: string]: unknown;

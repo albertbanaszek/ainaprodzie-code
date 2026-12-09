@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202611111528-knowledge-chunk-collection-index
+      author: retrofit
+      context: schema
+      runInTransaction: false
+      comment: >-
+        Triage reads the articles of one collection, the SLA addenda, for every ticket (knowledge ADR 0001). Built
+        concurrently, which cannot run inside a transaction, so the import can write chunks while the index builds.
+      changes:
+        - sql:
+            sql: CREATE INDEX CONCURRENTLY knowledge_chunk_collection_ix ON knowledge_chunk (collection);
+      rollback:
+        - sql:
+            sql: DROP INDEX CONCURRENTLY knowledge_chunk_collection_ix;

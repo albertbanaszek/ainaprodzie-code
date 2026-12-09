@@ -132,7 +132,7 @@ function idempotency(key: string | undefined): Record<string, string> {
  * every one of them is refetched, whatever its filters, and so are the view
  * counts of either role.
  */
-function refreshSummaries(queryClient: QueryClient) {
+export function refreshSummaries(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ queryKey: ticketKeys.lists() })
   void queryClient.invalidateQueries({ queryKey: ticketKeys.counts() })
 }
@@ -146,6 +146,12 @@ async function storeTicket(queryClient: QueryClient, ticket: TicketDetails) {
   const detail = ticketKeys.detail(ticket.summary.reference)
   await queryClient.cancelQueries({ queryKey: detail })
   queryClient.setQueryData(detail, ticket)
+  // Whatever sits under the ticket's key besides the ticket is read again: its triage, which a write
+  // can overrule or start to compare with what a person decided.
+  void queryClient.invalidateQueries({
+    queryKey: detail,
+    predicate: (query) => query.queryKey.length > detail.length,
+  })
   refreshSummaries(queryClient)
 }
 

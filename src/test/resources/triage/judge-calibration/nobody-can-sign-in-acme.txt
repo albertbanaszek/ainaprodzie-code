@@ -1,0 +1,55 @@
+<teams>
+- Billing: Plans, seats, invoices, payments, refunds and tax details.
+- Identity: Sign-in, single sign-on, two-factor authentication, invitations and workspace membership.
+- Projects: Projects, boards, tasks, time tracking, notifications, imports, exports and integrations.
+</teams>
+
+<sources>
+<source id="sla-acme-corp" kind="article" title="SLA addendum for Acme Corp" updated="2026-07-01">
+This addendum to the Taskline subscription agreement sets the support terms agreed with Acme Corp for the Business plan. Where it differs from the standard terms, the addendum applies.
+
+## First response
+
+Support answers every Acme Corp ticket with a first public response within 4 hours of its creation, around the clock, every day of the year. The time is measured from the ticket's creation to the first public comment by support staff.
+
+## Critical incidents
+
+For a critical ticket, support also calls Acme Corp's escalation contact within 1 hour and sends an update at least every 2 hours until the incident is resolved. Acme Corp's escalation contact is Una User, workspace owner, reachable at <PHONE_NUMBER> or <EMAIL_ADDRESS>.
+
+## Service credits
+
+If the first response deadline of a critical or high ticket is breached, Acme Corp receives a service credit of 5% of that month's subscription fee per breached ticket, up to 25% per month. Credits are applied to the next invoice automatically; Acme Corp does not have to claim them.
+
+## Reviews
+
+Support and Acme Corp review the month's tickets and deadlines in a call on the first Tuesday of each month.
+</source>
+<source id="RET-1010" kind="resolved ticket" title="SSO login fails with &quot;Invalid SAML response&quot;" updated="2026-11-09">
+Since this morning nobody at Acme can sign in through Okta. The error page says "Invalid SAML response: signature validation failed". Password login still works for the two admins who have it.
+
+Resolution: The signing certificate in the Acme Okta application had expired. After the customer uploaded the renewed certificate under Settings > Security > Single sign-on, logins work again.
+</source>
+<source id="sso-and-sign-in" kind="article" title="Single sign-on and signing in" section="&quot;Invalid SAML response&quot; errors" updated="2026-09-22">
+The error page names the reason after the colon.
+
+- **Signature validation failed** almost always means that the signing certificate in your identity provider was renewed or has expired, and Taskline still holds the old one. Upload the current certificate under Settings > Security > Single sign-on. Okta and Entra ID can email you before a certificate expires.
+- **Assertion not yet valid** or **assertion expired** means that the clocks of your identity provider and Taskline disagree. Since release 4.11.2 Taskline accepts up to 3 minutes of clock skew. Synchronise your identity provider's server clock with NTP.
+</source>
+<source id="sso-and-sign-in" kind="article" title="Single sign-on and signing in" section="Setting up SAML single sign-on" updated="2026-09-22">
+SAML SSO is available on the Business and Enterprise plans. Taskline works with Okta, Microsoft Entra ID (Azure AD), Google Workspace, ADFS and any identity provider that speaks SAML 2.0.
+
+1. In your identity provider, create a SAML application for Taskline. Use the Assertion Consumer Service URL and the Entity ID shown under Settings > Security > Single sign-on.
+2. Upload your identity provider's metadata file, or paste its sign-in URL and signing certificate.
+3. Test the connection with your own account before you turn on "Require SSO for all members".
+
+Keep at least one workspace owner with a password, so someone can still sign in if the identity provider fails.
+</source>
+</sources>
+
+<ticket>
+Organization: Acme Corp
+Category picked by the customer: none
+Title: Nobody can sign in
+Description:
+Since 8:00 this morning none of our 140 members can sign in, neither with a password nor through Okta. The sign-in page answers "Something went wrong" for everyone. We have no workaround and all work has stopped.
+</ticket>

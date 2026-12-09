@@ -8,7 +8,7 @@ import org.springframework.http.ProblemDetail;
 import app.retrofit.platform.ProblemException;
 
 /// The auth refusal bodies, kept next to each other. [#unauthenticated] is answered from several places, so one
-/// definition keeps their bodies identical; one of them is `organization.CallerLookup`, which is why the type is
+/// definition keeps their bodies identical; one of them is `organization.CallerRefusedAdvice`, which is why the type is
 /// public. [#forbidden] has a single caller, the security chain's access-denied handler.
 public final class AuthProblems {
 
