@@ -15,9 +15,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import app.retrofit.personaldata.PersonalDataMasker;
 import app.retrofit.personaldata.PersonalDataMasker.MaskingUnavailable;
+import app.retrofit.phoenix.Phoenix;
+import app.retrofit.phoenix.Phoenix.Answer;
+import app.retrofit.phoenix.Phoenix.TraceAnnotation;
 import app.retrofit.ticket.NamedRef;
-import app.retrofit.triage.Phoenix.Answer;
-import app.retrofit.triage.Phoenix.TraceAnnotation;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -29,9 +30,6 @@ import tools.jackson.databind.node.ObjectNode;
 /// is down never fails or delays a review. An annotation that was not recorded is logged and not sent again.
 @Component
 class ReviewAnnotator {
-
-	/// The name of the executor bean the annotations are sent on.
-	static final String EXECUTOR = "reviewAnnotations";
 
 	private static final Logger log = LoggerFactory.getLogger(ReviewAnnotator.class);
 
@@ -51,7 +49,7 @@ class ReviewAnnotator {
 		this.json = json;
 	}
 
-	@Async(EXECUTOR)
+	@Async(Phoenix.EXECUTOR)
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	void decided(ReviewDecided decided) {
 		var proposal = decided.proposal();

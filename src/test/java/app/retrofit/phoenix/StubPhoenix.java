@@ -1,4 +1,4 @@
-package app.retrofit.triage;
+package app.retrofit.phoenix;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -15,13 +15,15 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 
 import com.sun.net.httpserver.HttpServer;
 
-/// Phoenix's REST API as far as triage calls it: it records every request and answers each with the status a test
-/// sets, or stops listening as a stopped Phoenix does. The regular tests run without Phoenix, and every review
-/// decision of any suite reaches this stub.
-final class StubPhoenix {
+/// Phoenix's REST API as far as the app calls it: it records every request and answers each with the status a test
+/// sets, or stops listening as a stopped Phoenix does. The regular tests run without Phoenix, and every annotation of
+/// any suite reaches this stub.
+///
+/// Public for triage's tests.
+public final class StubPhoenix {
 
 	/// One request as it arrived: its path with the query, and its JSON body.
-	record Request(String uri, String body) {
+	public record Request(String uri, String body) {
 	}
 
 	private final List<Request> requests = new CopyOnWriteArrayList<>();
@@ -61,30 +63,30 @@ final class StubPhoenix {
 		}
 	}
 
-	String url() {
+	public String url() {
 		return "http://localhost:" + port;
 	}
 
 	/// Every request from now on is answered with `status` and no body.
-	void answering(int status) {
+	public void answering(int status) {
 		answering(status, "");
 	}
 
 	/// Every request from now on is answered with `status` and `body` as plain text, as Phoenix answers an error.
-	void answering(int status, String body) {
+	public void answering(int status, String body) {
 		this.status = status;
 		this.body = body;
 	}
 
 	/// Refuses every connection from now on, as a stopped Phoenix does, until [#reset].
-	void stop() {
+	public void stop() {
 		server.stop(0);
 		stopped = true;
 	}
 
 	/// Listens again and answers 200, as a fresh stub does. The requests recorded so far stay: a decision of an
 	/// earlier test may still be on its way, so a test looks for its own proposal's requests.
-	void reset() {
+	public void reset() {
 		answering(200);
 		if (stopped) {
 			server = listen(port);
@@ -93,7 +95,7 @@ final class StubPhoenix {
 	}
 
 	/// Every request received, oldest first.
-	List<Request> requests() {
+	public List<Request> requests() {
 		return List.copyOf(requests);
 	}
 

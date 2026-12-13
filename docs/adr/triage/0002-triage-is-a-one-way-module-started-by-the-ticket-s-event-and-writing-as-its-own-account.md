@@ -1,6 +1,6 @@
 # Triage is a one-way module, started by the ticket's own event and writing as its own account
 
-Triage lives in its own package `app.retrofit.triage` and in `frontend/src/features/triage`, with its own changelog files and i18n bundle. The dependency runs one way, as chat ADR 0001 and knowledge ADR 0001 set it: triage depends on the tickets, the knowledge base, organizations and personal data, and none of them imports triage. The app has to build and run with triage removed. Triage's footprint outside its folders is these seams:
+Triage lives in its own package `app.retrofit.triage` and in `frontend/src/features/triage`, with its own changelog files and i18n bundle. The dependency runs one way, as chat ADR 0001 and knowledge ADR 0001 set it: triage depends on the tickets, the knowledge base, organizations, personal data and the Phoenix client (`app.retrofit.phoenix`, which the chat shares), and none of them imports triage. The app has to build and run with triage removed. Triage's footprint outside its folders is these seams:
 
 - a domain event the ticket package publishes when a ticket is raised, `TicketRaised`, which knows nothing about triage;
 - two reads of `TicketQueries` for a caller that is not the ticket page: a ticket with its row locked, for the check before a proposal is applied (triage ADR 0005), and the tickets of a list of references in one query, for the review queue. The merge patch `TicketCommands.update` is public for the same caller;

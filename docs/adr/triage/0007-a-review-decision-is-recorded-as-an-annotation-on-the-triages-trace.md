@@ -36,6 +36,7 @@ This records the signal. Scoring proposals against reviewers' decisions, and tur
 ## Consequences
 
 - The app calls Phoenix's REST API besides sending spans over OTLP. Its address is `retrofit.phoenix.url` (`PHOENIX_URL`), required like the OTLP endpoint, so a backend other than Phoenix (chat ADR 0007) takes the spans but not the annotations.
+- The client is not triage's. It lives in the package `app.retrofit.phoenix`, with its executor and the app's `@EnableAsync`, as `personaldata` holds the Presidio client (knowledge ADR 0009): a feature that annotates a trace uses it without importing another feature, and triage can be removed without it (triage ADR 0002). Its `Phoenix`, `TraceAnnotation` and `Answer` are public for that, and `StubPhoenix` is public in the tests' package of the same name.
 - The call is made with a plain HTTP client, not one Spring observes: an observed call would be a trace of its own in the project it annotates.
 - The executor is a bean that is no default candidate. Spring Boot configures its own task executor, which streams the chat's answers, only while no other executor is a default candidate.
 - The app now runs `@Async` methods. Only the annotation's listener is one.

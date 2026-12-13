@@ -22,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import app.retrofit.TestOrganizations;
 import app.retrofit.auth.Role;
 import app.retrofit.knowledge.Visibility;
+import app.retrofit.phoenix.StubPhoenix;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 

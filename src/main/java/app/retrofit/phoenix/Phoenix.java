@@ -1,4 +1,4 @@
-package app.retrofit.triage;
+package app.retrofit.phoenix;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
@@ -13,11 +13,15 @@ import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-/// Phoenix's REST API, for the one thing triage sends it besides spans: an annotation on a trace (triage ADR 0007).
+/// Phoenix's REST API, for what the app records besides spans: an annotation on a trace, which a feature sends once a
+/// person has judged what the trace produced (triage ADR 0007).
 ///
 /// It calls Phoenix with a plain `HttpClient`, not with a client Spring observes: an observed call would be a trace
 /// of its own in the project it annotates.
-final class Phoenix {
+public final class Phoenix {
+
+	/// The name of the executor bean an annotation's listener sends on: `@Async(Phoenix.EXECUTOR)`.
+	public static final String EXECUTOR = "phoenixAnnotations";
 
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
 
@@ -45,12 +49,12 @@ final class Phoenix {
 	/// A person's judgement of what a trace produced. Phoenix keeps one annotation per `name`, trace and
 	/// `identifier`, so the same annotation sent again replaces the earlier one. The mean of `score` is what
 	/// Phoenix shows for `name` over a project's traces.
-	record TraceAnnotation(String traceId, String name, String identifier, String label, int score,
+	public record TraceAnnotation(String traceId, String name, String identifier, String label, int score,
 			@Nullable String explanation, ObjectNode metadata) {
 	}
 
 	/// What Phoenix answered an annotation with.
-	sealed interface Answer {
+	public sealed interface Answer {
 
 		record Recorded() implements Answer {
 		}
@@ -63,11 +67,10 @@ final class Phoenix {
 		/// lead to Phoenix's API, such as a proxy's path without its prefix.
 		record Refused(int status) implements Answer {
 		}
-
 	}
 
 	/// Sends the annotation and says how Phoenix answered.
-	Answer annotate(TraceAnnotation annotation) throws IOException {
+	public Answer annotate(TraceAnnotation annotation) throws IOException {
 		var item = json.createObjectNode()
 				.put("trace_id", annotation.traceId())
 				.put("name", annotation.name())
@@ -103,5 +106,4 @@ final class Phoenix {
 		}
 		return new Answer.Refused(status);
 	}
-
 }
