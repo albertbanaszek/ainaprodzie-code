@@ -51,6 +51,11 @@ final class PresidioMasker implements PersonalDataMasker {
 
 	@Override
 	public String mask(String text) {
+		// Presidio's analyzer answers 500 to a text it takes for missing, and a blank text holds nothing to mask: an
+		// optional field left empty, such as a ticket's description, must not fail the masking.
+		if (text.isBlank()) {
+			return text;
+		}
 		var deadline = Instant.now().plus(TIMEOUT);
 		var findings = analyze(text, deadline);
 		if (findings.isEmpty()) {

@@ -71,6 +71,28 @@ class PresidioMaskerTests {
 		}
 	}
 
+	/// Presidio's analyzer answers 500 to an empty text ("No text provided"), which a ticket raised without a
+	/// description would otherwise send it on every attempt of its triage.
+	@Test
+	void aBlankTextIsReturnedWithoutAskingPresidio() throws IOException {
+		var refusingPresidio = HttpServer.create(new InetSocketAddress(LOOPBACK, 0), 0);
+		refusingPresidio.createContext("/", exchange -> {
+			exchange.sendResponseHeaders(500, -1);
+			exchange.close();
+		});
+		refusingPresidio.start();
+		try {
+			var presidio = masker(URI.create("http://" + LOOPBACK.getHostAddress() + ":"
+					+ refusingPresidio.getAddress().getPort()));
+
+			assertThat(presidio.mask("")).isEmpty();
+			assertThat(presidio.mask(" \n")).isEqualTo(" \n");
+		}
+		finally {
+			refusingPresidio.stop(0);
+		}
+	}
+
 	/// The knowledge import logs the status (`FailureLine`), so the failure carries it.
 	@Test
 	void aPresidioThatRefusesFailsWithItsStatus() throws IOException {
