@@ -111,9 +111,11 @@ class AuthFlowTests extends RandomPortContext {
 
 		postLogin("{\"email\":\"" + user.email() + "\",\"password\":\"wrong-password\"}");
 
-		assertThat(output.getOut()).contains("POST /api/auth/login -> 401 " + PROBLEMS + "auth/invalid-credentials")
-				.doesNotContain(user.email())
-				.doesNotContain("wrong-password");
+		if (!oracleMode()) {
+			assertThat(output.getOut()).contains("POST /api/auth/login -> 401 " + PROBLEMS + "auth/invalid-credentials")
+					.doesNotContain(user.email())
+					.doesNotContain("wrong-password");
+		}
 	}
 
 	@Test
@@ -138,7 +140,9 @@ class AuthFlowTests extends RandomPortContext {
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
 		assertThat(response.getBody()).contains("\"type\":\"" + PROBLEMS + "internal\"");
-		assertThat(output.getOut()).contains("ERROR").contains("Authentication could not be checked");
+		if (!oracleMode()) {
+			assertThat(output.getOut()).contains("ERROR").contains("Authentication could not be checked");
+		}
 	}
 
 	@Test
@@ -178,7 +182,9 @@ class AuthFlowTests extends RandomPortContext {
 	void forbiddenCsrfRefusalIsLogged(CapturedOutput output) {
 		http().post().uri("/api/auth/logout").retrieve().toBodilessEntity();
 
-		assertThat(output.getOut()).contains("POST /api/auth/logout -> 403 " + PROBLEMS + "auth/forbidden");
+		if (!oracleMode()) {
+			assertThat(output.getOut()).contains("POST /api/auth/logout -> 403 " + PROBLEMS + "auth/forbidden");
+		}
 	}
 
 	@Test
@@ -188,8 +194,10 @@ class AuthFlowTests extends RandomPortContext {
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
 		assertThat(MediaType.APPLICATION_PROBLEM_JSON.isCompatibleWith(response.getHeaders().getContentType())).isTrue();
 		assertThat(response.getHeaders().getContentType().getCharset()).isEqualTo(StandardCharsets.UTF_8);
-		assertThat(output.getOut())
-				.contains("GET /api/auth/session -> 401 " + PROBLEMS + "auth/unauthenticated principal=none");
+		if (!oracleMode()) {
+			assertThat(output.getOut())
+					.contains("GET /api/auth/session -> 401 " + PROBLEMS + "auth/unauthenticated principal=none");
+		}
 		assertThat(response.getBody()).contains("\"type\":\"" + PROBLEMS + "auth/unauthenticated\"")
 				.contains("\"status\":401").contains("\"errors\":[]");
 		assertThat(cookieValue(response, "XSRF-TOKEN")).isNotBlank();
@@ -284,7 +292,7 @@ class AuthFlowTests extends RandomPortContext {
 
 		var csrf = primeCsrf();
 		sessions.forEach((path, session) -> {
-			var response = http().put().uri(URI.create("http://localhost:" + port + path))
+			var response = http().put().uri(URI.create(baseUrl() + path))
 					.header("X-XSRF-TOKEN", csrf.header())
 					.header(HttpHeaders.COOKIE, csrf.cookie() + "; SESSION=" + session)
 					.contentType(MediaType.APPLICATION_JSON)
@@ -338,7 +346,9 @@ class AuthFlowTests extends RandomPortContext {
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
 		assertThat(MediaType.APPLICATION_PROBLEM_JSON.isCompatibleWith(response.getHeaders().getContentType())).isTrue();
 		assertThat(response.getBody()).contains("\"type\":\"" + PROBLEMS + "internal\"").contains("\"errors\":[]");
-		assertThat(output.getOut()).contains("ERROR").contains("Signed-in user could not be checked");
+		if (!oracleMode()) {
+			assertThat(output.getOut()).contains("ERROR").contains("Signed-in user could not be checked");
+		}
 	}
 
 	private ResponseEntity<String> postLogin(String json) {

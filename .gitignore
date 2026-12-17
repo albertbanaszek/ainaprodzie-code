@@ -47,3 +47,8 @@ frontend/dist/
 
 ### Playwright MCP output ###
 .playwright-mcp/
+
+### .NET ###
+bin/
+obj/
+src/Retrofit/wwwroot/

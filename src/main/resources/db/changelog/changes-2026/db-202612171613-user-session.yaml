@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: db-202612171613-user-session
+      author: retrofit
+      context: schema
+      comment: Server-side session store; the primary key is the SHA-256 of the session token, never the token itself.
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE user_session (
+                  token_hash bytea NOT NULL,
+                  user_id uuid NOT NULL,
+                  roles text[] NOT NULL,
+                  created_at timestamptz NOT NULL,
+                  last_accessed_at timestamptz NOT NULL,
+                  expires_at timestamptz NOT NULL,
+                  CONSTRAINT pk_user_session PRIMARY KEY (token_hash),
+                  CONSTRAINT fk_user_session_app_user FOREIGN KEY (user_id)
+                      REFERENCES app_user (id) ON DELETE CASCADE,
+                  CONSTRAINT ck_user_session_token_hash_length CHECK (octet_length(token_hash) = 32)
+              );
+
+              CREATE INDEX ix_user_session_user_id ON user_session (user_id);
+              CREATE INDEX ix_user_session_expires_at ON user_session (expires_at);
+      rollback:
+        - dropTable:
+            tableName: user_session

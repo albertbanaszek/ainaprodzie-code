@@ -28,10 +28,22 @@ public abstract class RandomPortContext {
 	@LocalServerPort
 	protected int port;
 
+	/// The server under test: the `RETROFIT_BASE_URL` server when the variable is set, else the embedded one.
+	protected String baseUrl() {
+		return oracleMode() ? System.getenv("RETROFIT_BASE_URL") : "http://localhost:" + port;
+	}
+
+	/// True when the suites run against an external server (`scripts/run-oracle`), where server logs and the
+	/// server's own database failures are out of reach.
+	protected static boolean oracleMode() {
+		var url = System.getenv("RETROFIT_BASE_URL");
+		return url != null && !url.isBlank();
+	}
+
 	/// A client for the running server that returns every status as a response instead of throwing.
 	protected RestClient http() {
 		return RestClient.builder()
-				.baseUrl("http://localhost:" + port)
+				.baseUrl(baseUrl())
 				.defaultStatusHandler(status -> true, (request, response) -> {
 				})
 				.build();

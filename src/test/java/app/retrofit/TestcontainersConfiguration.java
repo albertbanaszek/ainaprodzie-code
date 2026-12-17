@@ -1,5 +1,6 @@
 package app.retrofit;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -14,6 +15,7 @@ public class TestcontainersConfiguration {
 
 	@Bean
 	@ServiceConnection
+	@ConditionalOnExpression("'${RETROFIT_BASE_URL:}'.isEmpty()")
 	PostgreSQLContainer<?> postgresContainer() {
 		return new PostgreSQLContainer<>(DockerImageName.parse(POSTGRES_IMAGE));
 	}

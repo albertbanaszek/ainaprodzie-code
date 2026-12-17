@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Runs the Liquibase CLI (5.0.4, in Docker) against the changelog in src/main/resources.
+# Usage: scripts/migrate-db [--context-filter=<list>] <liquibase command and options>
+# Reads DB_URL, DB_USERNAME and DB_PASSWORD (defaults from .env.example).
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+
+image=retrofit-liquibase:5.0.4
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && { pwd -W 2>/dev/null || pwd; })
+
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  docker build -t "$image" "$repo/docker/liquibase"
+fi
+
+url=${DB_URL:-jdbc:postgresql://localhost:5432/retrofit}
+url=${url//localhost/host.docker.internal}
+url=${url//127.0.0.1/host.docker.internal}
+username=${DB_USERNAME:-retrofit}
+password=${DB_PASSWORD:-retrofit}
+
+contexts=schema
+if [[ ${1:-} == --context-filter=* ]]; then
+  contexts=${1#--context-filter=}
+  shift
+fi
+if [[ $# -eq 0 ]]; then
+  echo "migrate-db: a Liquibase command is required" >&2
+  exit 2
+fi
+command=$1
+shift
+if [[ -z $contexts ]]; then
+  echo "migrate-db: an empty context filter would run every changeset, the dev seed included" >&2
+  exit 2
+fi
+
+exec docker run --rm --add-host=host.docker.internal:host-gateway \
+  -v "$repo/src/main/resources:/liquibase/changelog-root:ro" \
+  "$image" \
+  --search-path=/liquibase/changelog-root \
+  --changelog-file=db/changelog/db.changelog-master.yaml \
+  --url="$url" --username="$username" --password="$password" \
+  "$command" --context-filter="$contexts" "$@"

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Runs Java HTTP suites against the .NET server: the oracle check of the backend rewrite.
+# Usage: scripts/run-oracle <test classes, as Maven's -Dtest takes them>
+# Starts a throwaway PostgreSQL (container retrofit-oracle, port 55432), migrates it, starts the .NET server on 8081,
+# runs the suites with RETROFIT_BASE_URL pointing at it, then stops both. The exit code is Maven's.
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+
+if [[ $# -ne 1 ]]; then
+  echo "run-oracle: one argument is required, the test classes (for example AuthFlowTests,MetaTests)" >&2
+  exit 2
+fi
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root"
+webroot=$(cd src/test/resources/static && { pwd -W 2>/dev/null || pwd; })
+container=retrofit-oracle
+db_url=jdbc:postgresql://localhost:55432/retrofit
+server_pid=
+
+cleanup() {
+  if [[ -n "$server_pid" ]]; then
+    kill "$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
+  fi
+  docker rm -f "$container" >/dev/null 2>&1 || true
+  if compgen -G "target/surefire-reports/*.txt" >/dev/null; then
+    cat target/surefire-reports/*.txt | awk -F'[:,]' '/Tests run:/ {
+        t += $2; f += $4; e += $6 } END { printf "oracle totals: tests=%d failures=%d errors=%d\n", t, f, e }'
+  fi
+}
+trap cleanup EXIT
+
+docker rm -f "$container" >/dev/null 2>&1 || true
+rm -f target/surefire-reports/*.txt
+docker run -d --name "$container" -e POSTGRES_DB=retrofit -e POSTGRES_USER=retrofit -e POSTGRES_PASSWORD=retrofit \
+  -p 55432:5432 postgres:18 >/dev/null
+
+ready=false
+for _ in {1..60}; do
+  # The first start runs a temporary socket-only server, so probe over TCP, which the final server opens last.
+  if docker exec "$container" pg_isready -h localhost -U retrofit -d retrofit >/dev/null 2>&1; then
+    ready=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$ready" != true ]]; then
+  echo "run-oracle: PostgreSQL did not accept connections within 60 seconds" >&2
+  exit 1
+fi
+
+DB_URL="$db_url" bash scripts/migrate-db update
+
+dotnet build src/Retrofit -p:SkipFrontend=true
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:8081 \
+  ConnectionStrings__Default="Host=localhost;Port=55432;Database=retrofit;Username=retrofit;Password=retrofit" \
+  ASPNETCORE_WEBROOT="$webroot" \
+  dotnet src/Retrofit/bin/Debug/net10.0/Retrofit.dll &
+server_pid=$!
+
+up=false
+for _ in {1..60}; do
+  if [[ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/actuator/health || true)" != 000 ]]; then
+    up=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$up" != true ]]; then
+  echo "run-oracle: the .NET server did not answer on 8081 within 60 seconds" >&2
+  exit 1
+fi
+
+# Maven's launcher needs Git Bash's path conversion, which MSYS_NO_PATHCONV switches off for the Docker calls above.
+unset MSYS_NO_PATHCONV
+set +e
+RETROFIT_BASE_URL=http://localhost:8081 DB_URL="$db_url" DB_USERNAME=retrofit DB_PASSWORD=retrofit \
+  ./mvnw -Dskip.frontend test -Dtest="$1" -Dsurefire.failIfNoSpecifiedTests=false
+status=$?
+set -e
+exit "$status"
