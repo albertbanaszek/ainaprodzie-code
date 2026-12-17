@@ -1,3 +1,4 @@
+using Dapper;
 using Retrofit.Organization;
 using Retrofit.Platform;
 using Retrofit.Ticket;
@@ -5,11 +6,11 @@ using Retrofit.Ticket;
 namespace Retrofit.Tests.Ticket;
 
 /// `TicketQueries` against the real schema: visibility, the SLA, the filters, the sorts, the counts and the details.
-/// The two `FindState` cases of the Java suite belong to the write side and come with it.
 [Collection("retrofit")]
 public class TicketQueriesTests(RetrofitFactory factory)
 {
     private readonly TicketQueries _queries = new(factory.DataSource, new CallerLookup(factory.DataSource), TimeProvider.System);
+    private readonly CallerLookup _callers = new(factory.DataSource);
     private readonly TicketFixtures _fixtures = new(factory.DataSource);
 
     [Fact]
@@ -47,6 +48,39 @@ public class TicketQueriesTests(RetrofitFactory factory)
         Assert.Equal([acmeTicket.Reference], onlyAcme.Items.Select(item => item.Reference));
     }
 
+    [Fact]
+    public async Task StateOfAnotherOrganizationsTicketIsNotFoundForACustomer()
+    {
+        var customer = await _callers.Current(await _fixtures.Customer(await _fixtures.Organization()));
+        var foreign = await _fixtures.Ticket(await _fixtures.Customer(await _fixtures.Organization())).Insert();
+
+        Assert.Null(await _queries.FindState(customer, foreign.Reference, true));
+    }
+
+    [Fact]
+    public async Task StateOfAVisibleTicketCarriesTheFactsAWriteDecidesOn()
+    {
+        var team = await _fixtures.Team();
+        var assignee = await _fixtures.Support(team);
+        var author = await _fixtures.Customer(await _fixtures.Organization());
+        var ticket = await _fixtures.Ticket(author).Title("Charged twice").Description("Two invoices for March.")
+            .Status("RESOLVED").Priority("HIGH").Category("BUG").Team(team).Assignee(assignee).Resolution("Refunded.")
+            .Insert();
+        await using var connection = await factory.DataSource.OpenConnectionAsync();
+        await connection.ExecuteAsync("UPDATE ticket SET version = 3 WHERE id = @id", new { id = ticket.Id });
+        var teamName = await connection.ExecuteScalarAsync<string>("SELECT name FROM team WHERE id = @id", new { id = team });
+        var assigneeName = await connection.ExecuteScalarAsync<string>(
+            "SELECT display_name FROM app_user WHERE id = @id", new { id = assignee });
+        var expected = new Retrofit.Ticket.Ticket(ticket.Id, long.Parse(ticket.Reference["RET-".Length..]), 3, author,
+            "Charged twice", "Two invoices for March.", TicketStatus.RESOLVED, TicketPriority.HIGH, TicketCategory.BUG,
+            new NamedRef(team, teamName!), new NamedRef(assignee, assigneeName!), "Refunded.", null, null);
+
+        var asAuthor = await _queries.FindState(await _callers.Current(author), ticket.Reference, false);
+        var lockedForSupport = await _queries.FindState(await _callers.Current(assignee), ticket.Reference, true);
+
+        Assert.Equal(expected, asAuthor);
+        Assert.Equal(expected, lockedForSupport);
+    }
     [Fact]
     public async Task CustomerCannotOpenAnotherOrganizationsTicket()
     {

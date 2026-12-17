@@ -229,7 +229,12 @@ internal sealed class TicketQueries(NpgsqlDataSource dataSource, CallerLookup ca
         await Find(await callers.Current(callerId, ct), reference, ct);
 
     /// As `Find(Guid, string)` for a caller the operation has already looked up.
-    public async Task<TicketDetails?> Find(Caller caller, string reference, CancellationToken ct = default)
+    public async Task<TicketDetails?> Find(Caller caller, string reference, CancellationToken ct = default) =>
+        await Read((connection, transaction) => Find(connection, transaction, caller, reference, ct), ct);
+
+    /// As `Find(Caller, string)` on a command's open transaction, so a write answers with what it has just written.
+    public async Task<TicketDetails?> Find(NpgsqlConnection connection, NpgsqlTransaction transaction, Caller caller,
+        string reference, CancellationToken ct = default)
     {
         var parsed = TicketReference.Parse(reference);
         if (parsed is null)
@@ -239,24 +244,65 @@ internal sealed class TicketQueries(NpgsqlDataSource dataSource, CallerLookup ca
 
         var query = new Conditions(caller, clock.GetUtcNow());
         query.Add("t.number = @number", "number", parsed.Number);
-        return await Read(async (connection, transaction) =>
+        var rows = await ReadAll(connection, transaction,
+            SummaryColumns + ", t.id, t.version, t.description, t.resolution\n" + SummaryFrom + query.Where(),
+            query.Parameters(),
+            row => new DetailsRow(row.Uuid("id"), Summary(row), row.Long("version"), row.String("description"),
+                row.OptionalString("resolution")), ct);
+        if (rows.Count == 0)
         {
-            var rows = await ReadAll(connection, transaction,
-                SummaryColumns + ", t.id, t.version, t.description, t.resolution\n" + SummaryFrom + query.Where(),
-                query.Parameters(),
-                row => new DetailsRow(row.Uuid("id"), Summary(row), row.Long("version"), row.String("description"),
-                    row.OptionalString("resolution")), ct);
-            if (rows.Count == 0)
-            {
-                return null;
-            }
+            return null;
+        }
 
-            var found = rows[0];
-            return new TicketDetails(found.Summary, found.Version, found.Description, found.Resolution,
-                await Comments(connection, transaction, found.Id, caller, ct),
-                await History(connection, transaction, found.Id, caller, ct),
-                await Links(connection, transaction, found.Id, caller, ct));
-        }, ct);
+        var found = rows[0];
+        return new TicketDetails(found.Summary, found.Version, found.Description, found.Resolution,
+            await Comments(connection, transaction, found.Id, caller, ct),
+            await History(connection, transaction, found.Id, caller, ct),
+            await Links(connection, transaction, found.Id, caller, ct));
+    }
+
+    /// What a write decides on, or null when there is no such ticket or the caller may not see it. `forUpdate` holds
+    /// the ticket row until the enclosing transaction ends; this overload opens its own, so it holds it only until the
+    /// call returns.
+    public async Task<Ticket?> FindState(Caller caller, string reference, bool forUpdate, CancellationToken ct = default)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        var state = await FindState(connection, transaction, caller, reference, forUpdate, ct);
+        await transaction.CommitAsync(ct);
+        return state;
+    }
+
+    /// As `FindState(Caller, string, bool)` on a command's open transaction, where the lock lasts to its end.
+    public async Task<Ticket?> FindState(NpgsqlConnection connection, NpgsqlTransaction transaction, Caller caller,
+        string reference, bool forUpdate, CancellationToken ct = default)
+    {
+        var parsed = TicketReference.Parse(reference);
+        if (parsed is null)
+        {
+            return null;
+        }
+
+        var query = new Conditions(caller, clock.GetUtcNow());
+        query.Add("t.number = @number", "number", parsed.Number);
+        var rows = await ReadAll(connection, transaction,
+            """
+            SELECT t.id, t.number, t.version, t.author_id, t.title, t.description, t.status, t.priority, t.category,
+                   t.resolution, t.first_response_at, t.closed_at, team.id AS team_id, team.name AS team_name,
+                   assignee.id AS assignee_id, assignee.display_name AS assignee_name
+            FROM ticket t
+            LEFT JOIN team ON team.id = t.team_id
+            LEFT JOIN app_user assignee ON assignee.id = t.assignee_id
+
+            """ + query.Where() + (forUpdate ? "FOR UPDATE OF t\n" : ""),
+            query.Parameters(),
+            row => new Ticket(row.Uuid("id"), row.Long("number"), row.Long("version"), row.Uuid("author_id"),
+                row.String("title"), row.String("description"), Enum.Parse<TicketStatus>(row.String("status")),
+                Enum.Parse<TicketPriority>(row.String("priority")),
+                row.OptionalString("category") is { } category ? Enum.Parse<TicketCategory>(category) : null,
+                row.OptionalRef("team"), row.OptionalRef("assignee"), row.OptionalString("resolution"),
+                row.OptionalInstant("first_response_at"), row.OptionalInstant("closed_at")), ct);
+        return rows.Count == 0 ? null : rows[0];
     }
 
     private static Task<List<TicketComment>> Comments(NpgsqlConnection connection, NpgsqlTransaction transaction,

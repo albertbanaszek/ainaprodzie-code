@@ -22,15 +22,15 @@ internal static class OpenApi
         document.Info = new OpenApiInfo { Title = "OpenAPI definition", Version = "v0" };
         document.Tags = new HashSet<OpenApiTag>
         {
+            new() { Name = "tickets", Description = "Tickets the signed-in user may see: a customer those of their organization without internal notes, support staff all of them." },
             new()
             {
                 Name = "auth",
                 Description = "Session-cookie authentication. Errors are RFC 9457 problem+json with stable type slugs under https://retrofit.app/problems/.",
             },
-            new() { Name = "tickets", Description = "Tickets the signed-in user may see: a customer those of their organization without internal notes, support staff all of them." },
-            new() { Name = "organizations", Description = "Customer organizations. Support sees all of them, a customer only their own." },
             new() { Name = "teams", Description = "Support teams, visible to support staff only." },
             new() { Name = "meta", Description = "Public metadata about the retrofit service (no authentication)." },
+            new() { Name = "organizations", Description = "Customer organizations. Support sees all of them, a customer only their own." },
         };
         document.Components ??= new OpenApiComponents();
         document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
@@ -55,6 +55,7 @@ internal static class OpenApi
         DescribeAuthSchemas(document);
         DescribeOrganizationSchemas(document);
         DescribeTicketSchemas(document);
+        DescribeTicketRequestSchemas(document);
         return Task.CompletedTask;
     }
 
@@ -207,6 +208,46 @@ internal static class OpenApi
         }
     }
 
+    /// The ticket write bodies as the Java `@Schema` annotations described them. The command owns the vocabularies, so the
+    /// enums are plain strings here; the clearable fields of the merge patch are a type and `null`.
+    private static void DescribeTicketRequestSchemas(OpenApiDocument document)
+    {
+        var schemas = document.Components!.Schemas!;
+        OpenApiSchema Described(string description, JsonSchemaType type = JsonSchemaType.String, string? format = null) =>
+            new() { Type = type, Format = format, Description = description };
+
+        schemas["CreateTicketRequest"] = Object(
+            ["title"],
+            ("category", Text("BUG, QUESTION or FEATURE_REQUEST")),
+            ("description", Text("At most 10,000 characters, stored as sent; empty when absent")),
+            ("title", Text("1 to 200 characters after trimming")));
+        schemas["AddCommentRequest"] = Object(
+            ["body"],
+            ("body", Text("1 to 10,000 characters, not blank, stored as sent")),
+            ("internal", Described("An internal note, visible to support staff only; false when absent", JsonSchemaType.Boolean)));
+        schemas["CloseTicketRequest"] = Object(
+            ("resolution", Text("At most 2,000 characters; replaces the stored resolution, while a blank or absent one keeps it")));
+        schemas["LinkTicketRequest"] = Object(
+            ["type"],
+            ("type", Text("RELATED or POTENTIAL_DUPLICATE; a potential duplicate is stored from the later ticket to the earlier one, whichever ticket the request addresses")));
+        schemas["UpdateTicketRequest"] = Object(
+            ("assigneeId", Clearable("An enabled support member of the resulting team; null unassigns", "uuid")),
+            ("category", Clearable("BUG, QUESTION or FEATURE_REQUEST; null clears it")),
+            ("description", Text("At most 10,000 characters, stored as sent and may be empty; sent alone or with title, never with the other fields; null is refused")),
+            ("priority", Text("LOW, NORMAL, HIGH or CRITICAL")),
+            ("resolution", Text("At most 2,000 characters; sent only with a resulting status of RESOLVED, and required for moving to RESOLVED unless the ticket already has one, which it replaces; null is refused and a blank one counts as absent")),
+            ("status", Text("IN_PROGRESS, WAITING_FOR_CUSTOMER or RESOLVED from an open status other than itself, IN_PROGRESS from RESOLVED; nothing returns to NEW and CLOSED only through close")),
+            ("teamId", Clearable("null clears the team and the assignee; a new team without an assigneeId clears the assignee", "uuid")),
+            ("title", Text("1 to 200 characters after trimming; sent alone or with description, never with the other fields; null is refused")));
+    }
+
+    private static OpenApiSchema Clearable(string description, string? format = null) => new()
+    {
+        Type = JsonSchemaType.String | JsonSchemaType.Null,
+        Format = format,
+        Description = description,
+    };
+
     private static readonly string[] TicketStatuses = ["NEW", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED"];
     private static readonly string[] TicketCategories = ["BUG", "QUESTION", "FEATURE_REQUEST"];
     private static readonly string[] TicketPriorities = ["LOW", "NORMAL", "HIGH", "CRITICAL"];
@@ -285,6 +326,9 @@ internal static class OpenApi
     private sealed record OperationDoc(string Summary, string Tag, params (string Status, string Description)[] Responses);
 
     private const string Unauthenticated = "Problem type slug: auth/unauthenticated";
+    private const string TicketNotFound = "Problem type slug: ticket/not-found (no such ticket, or one the signed-in user may not see)";
+    private const string Modified = "Problem type slug: ticket/modified (a change whose If-Match is not the current ETag; `*`, weak tags and lists never match)";
+    private const string PreconditionRequired = "Problem type slug: ticket/precondition-required (a change without If-Match)";
     private const string MissingCsrf = "Problem type slug: auth/forbidden (missing CSRF token)";
 
     /// The summary, tag and response descriptions of the Java `@Operation` and `@ApiResponse` annotations, by operation id.
@@ -323,6 +367,63 @@ internal static class OpenApi
             ("401", Unauthenticated),
             ("404", "Problem type slug: ticket/not-found (no such ticket, or one the signed-in user may not see: the two are "
                 + "indistinguishable on purpose)")),
+        ["create"] = new("Open a ticket in the signed-in customer's organization", "tickets",
+            ("201", "The new ticket (or, for a replayed Idempotency-Key, that ticket as it is now)"),
+            ("400", "Problem type slug: malformed-request (a body that cannot be read)"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: auth/forbidden (missing CSRF token) or ticket/forbidden (support staff do not create tickets)"),
+            ("422", "Problem type slug: validation (errors[].code field.required, field.too-long, field.invalid, category.unknown or idempotencyKey.invalid) or "
+                + "idempotency/key-reused (the key was already used for a different request)")),
+        ["addComment"] = new("Add a public comment or, for support staff, an internal note; a public comment by support staff on a new ticket, or by a "
+            + "customer on one waiting for customer or resolved, moves it to IN_PROGRESS", "tickets",
+            ("201", "The ticket with the new comment (or, for a replayed Idempotency-Key, the ticket as it is now)"),
+            ("400", "Problem type slug: malformed-request (a body that cannot be read)"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: auth/forbidden (missing CSRF token) or ticket/forbidden (customers do not add internal notes)"),
+            ("404", TicketNotFound),
+            ("409", "Problem type slug: ticket/closed (customers do not comment on a closed ticket)"),
+            ("422", "Problem type slug: validation (errors[].code field.required, field.too-long, field.invalid or idempotencyKey.invalid) or "
+                + "idempotency/key-reused (the key was already used for a different request)")),
+        ["close"] = new("Close a ticket, optionally with a resolution: its author from any status, support staff once it is resolved", "tickets",
+            ("200", "The closed ticket (as it is, with its current ETag and whatever If-Match, when it is already closed and the request sends no other resolution)"),
+            ("400", "Problem type slug: malformed-request (a body that cannot be read)"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: auth/forbidden (missing CSRF token) or ticket/forbidden (a customer closes only a ticket they raised)"),
+            ("404", TicketNotFound),
+            ("409", "Problem type slug: ticket/already-closed (the current version is already closed with another resolution than the one sent) or "
+                + "ticket/not-resolved (support staff close only a resolved ticket)"),
+            ("412", Modified),
+            ("422", "Problem type slug: validation (errors[].code field.too-long or field.invalid)"),
+            ("428", PreconditionRequired)),
+        ["update"] = new("Edit a ticket's title and description (its author while it is NEW, support staff until it is closed), or change its status, "
+            + "resolution, priority, category, team or assignee (support staff); a body sends one group or the other, and its fields follow merge-patch "
+            + "rules: absent keeps, null clears", "tickets",
+            ("200", "The ticket (unchanged, with the same ETag and whatever If-Match, when nothing changed)"),
+            ("400", "Problem type slug: malformed-request (a body that is not a JSON object, a title, description, status, priority or category that is "
+                + "not a string, or a teamId or assigneeId that is not a UUID string)"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: auth/forbidden (missing CSRF token) or ticket/forbidden (a customer edits only the title and description of a ticket they raised)"),
+            ("404", TicketNotFound),
+            ("409", "Problem type slug: ticket/closed (an edit that would change a closed ticket) or ticket/not-editable (the author editing the title or "
+                + "description of a ticket past NEW; a correction is a comment)"),
+            ("412", Modified),
+            ("422", "Problem type slug: validation (errors[].code field.required, field.too-long, field.invalid, field.not-combinable, status.closed, "
+                + "status.not-allowed, resolution.not-resolved, status.unknown, priority.unknown, category.unknown, teamId.unknown, assigneeId.unknown "
+                + "or assigneeId.not-in-team)"),
+            ("428", PreconditionRequired)),
+        ["link"] = new("Link two tickets (support staff), or switch the type of their link; either ticket may be addressed", "tickets",
+            ("200", "The addressed ticket (unchanged, with the same ETag, when the link already has that type)"),
+            ("400", "Problem type slug: malformed-request (a body that cannot be read)"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: auth/forbidden (missing CSRF token) or ticket/forbidden (customers do not link tickets)"),
+            ("404", "Problem type slug: ticket/not-found (no such ticket at either reference, or one the signed-in user may not see; the detail names that reference)"),
+            ("422", "Problem type slug: validation (errors[].code field.required, type.unknown or linkedReference.self)")),
+        ["unlink"] = new("Remove the link between two tickets (support staff); either ticket may be addressed", "tickets",
+            ("200", "The addressed ticket (unchanged, with the same ETag, when there was no link)"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: auth/forbidden (missing CSRF token) or ticket/forbidden (customers do not unlink tickets)"),
+            ("404", "Problem type slug: ticket/not-found (no such ticket at either reference, or one the signed-in user may not see; the detail names that reference)"),
+            ("422", "Problem type slug: validation (errors[].code linkedReference.self)")),
         ["meta"] = new("Metadata of the service, read before any session exists", "meta", ("200", "Service metadata")),
         ["login"] = new("Log in with email and password; establishes the session cookie", "auth",
             ("200", "Logged in; SESSION cookie set"),
@@ -368,15 +469,24 @@ internal static class OpenApi
             operation.Parameters = TicketListParameters();
         }
 
-        if (id == "details")
+        if (WriteParameters(id) is { } parameters)
         {
-            operation.Parameters![0] = new OpenApiParameter
+            operation.Parameters = parameters;
+        }
+        else if (id == "details")
+        {
+            operation.Parameters![0] = ReferenceParameter("reference", "RET-1042");
+        }
+
+        if (RequestBodies.TryGetValue(id, out var body))
+        {
+            operation.RequestBody = new OpenApiRequestBody
             {
-                Name = "reference",
-                In = ParameterLocation.Path,
-                Required = true,
-                Schema = Plain(JsonSchemaType.String),
-                Example = JsonValue.Create("RET-1042"),
+                Required = body.Required,
+                Content = new Dictionary<string, OpenApiMediaType>
+                {
+                    ["application/json"] = new() { Schema = new OpenApiSchemaReference(body.Schema, context.Document) },
+                },
             };
         }
 
@@ -389,6 +499,7 @@ internal static class OpenApi
                 operation.Responses[status] = new OpenApiResponse
                 {
                     Description = description,
+                    Headers = ResponseHeaders(id, status),
                     Content = new Dictionary<string, OpenApiMediaType>
                     {
                         ["application/problem+json"] = new()
@@ -401,24 +512,112 @@ internal static class OpenApi
             else if (operation.Responses.TryGetValue(status, out var ok))
             {
                 ok.Description = description;
+                if (ResponseHeaders(id, status) is { } headers && ok is OpenApiResponse response)
+                {
+                    response.Headers = headers;
+                }
+
                 AnyMediaType(ok);
             }
         }
 
-        if (id == "details" && operation.Responses["200"] is OpenApiResponse found)
+        return Task.CompletedTask;
+    }
+
+    private sealed record RequestBodyDoc(string Schema, bool Required);
+
+    private static readonly Dictionary<string, RequestBodyDoc> RequestBodies = new()
+    {
+        ["create"] = new("CreateTicketRequest", true),
+        ["addComment"] = new("AddCommentRequest", true),
+        ["close"] = new("CloseTicketRequest", false),
+        ["update"] = new("UpdateTicketRequest", true),
+        ["link"] = new("LinkTicketRequest", true),
+    };
+
+    private static OpenApiParameter ReferenceParameter(string name, string example) => new()
+    {
+        Name = name,
+        In = ParameterLocation.Path,
+        Required = true,
+        Schema = Plain(JsonSchemaType.String),
+        Example = JsonValue.Create(example),
+    };
+
+    private static OpenApiParameter HeaderParameter(string name, bool required, string description) => new()
+    {
+        Name = name,
+        In = ParameterLocation.Header,
+        Required = required,
+        Description = description,
+        Schema = Plain(JsonSchemaType.String),
+    };
+
+    /// The parameters of a write, in the order the Java signature declared them; the handlers read the headers themselves,
+    /// so the generator sees none of them. Null for an operation that is not a ticket write.
+    private static List<IOpenApiParameter>? WriteParameters(string id)
+    {
+        const string ifMatch = "The ticket's current ETag, such as \"7\"";
+        const string retry = "1 to 255 visible ASCII characters; a retry with the same key and request replays the first answer instead of ";
+        return id switch
         {
-            found.Headers = new Dictionary<string, IOpenApiHeader>
-            {
-                ["ETag"] = new OpenApiHeader
-                {
-                    Description = "The ticket's version in quotes, such as \"7\"",
-                    Schema = Plain(JsonSchemaType.String),
-                    Style = ParameterStyle.Simple,
-                },
-            };
+            "create" => [HeaderParameter("Idempotency-Key", false, retry + "creating another ticket")],
+            "addComment" =>
+            [
+                ReferenceParameter("reference", "RET-1042"),
+                HeaderParameter("Idempotency-Key", false, retry + "adding another comment"),
+            ],
+            "close" or "update" =>
+            [
+                ReferenceParameter("reference", "RET-1042"),
+                HeaderParameter("If-Match", true, ifMatch),
+            ],
+            "link" or "unlink" =>
+            [
+                ReferenceParameter("reference", "RET-1042"),
+                ReferenceParameter("linkedReference", "RET-1001"),
+            ],
+            _ => null,
+        };
+    }
+
+    /// The headers a response declares: the ticket's version on every ticket answer, and the address of a new one.
+    private static Dictionary<string, IOpenApiHeader>? ResponseHeaders(string id, string status)
+    {
+        OpenApiHeader Header(string description) => new()
+        {
+            Description = description,
+            Schema = Plain(JsonSchemaType.String),
+            Style = ParameterStyle.Simple,
+        };
+
+        const string current = "The ticket's current version in quotes";
+        if (status == "412")
+        {
+            return new() { ["ETag"] = Header(current) };
         }
 
-        return Task.CompletedTask;
+        if (status is not ("200" or "201") || id is not ("details" or "create" or "addComment" or "close" or "update" or "link" or "unlink"))
+        {
+            return null;
+        }
+
+        var version = id switch
+        {
+            "details" => "7",
+            "create" => "0",
+            _ => "8",
+        };
+        var headers = new Dictionary<string, IOpenApiHeader>
+        {
+            ["ETag"] = Header("The ticket's version in quotes, such as \"" + version + "\""),
+        };
+        if (id == "create")
+        {
+            headers["Location"] = Header("The ticket's URL, such as /api/tickets/RET-1042");
+        }
+
+        return headers;
     }
 
     /// The query of `GET /api/tickets` as the Java `@Parameter` and `@RequestParam` annotations declared it, in order.

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Retrofit.Platform;
+using Retrofit.Ticket;
 
 namespace Retrofit.Tests.Platform;
 
@@ -12,8 +13,6 @@ public class JsonTests
     private enum Language { en, pl }
 
     private sealed record Sample(string? Category, Priority Priority, Language Language, DateTimeOffset At);
-
-    private sealed record CreateTicketRequest(string Title, string Description, string? Category);
 
     // golden-responses/README.md: instant-fraction-0, -3, -6 (evidence ticket-instants.http.txt)
     [Theory]
@@ -75,5 +74,7 @@ public class JsonTests
         Assert.Equal("""["create-ticket",null,"Zażółć <b>&amp;</b> gęślą","Golden capture of the request hash.",null]""", canonical);
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
         Assert.Equal("2722ffea2caff03151ad5dc3f2d43fccc4eafd1b3fbc1eff64720626c8aa9555", hash);
+        Assert.Equal(hash,
+            new IdempotencyKeys(Json.Options).RequestHash("create-ticket", null, request.Title, request.Description, request.Category));
     }
 }

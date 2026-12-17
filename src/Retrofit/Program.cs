@@ -19,6 +19,9 @@ builder.Services.AddSingleton<OrganizationRepository>();
 builder.Services.AddSingleton<OrganizationAccess>();
 builder.Services.AddSingleton<TeamRepository>();
 builder.Services.AddSingleton<TicketQueries>();
+builder.Services.AddSingleton<TicketRepository>();
+builder.Services.AddSingleton<IdempotencyKeys>(_ => new IdempotencyKeys(Json.Options));
+builder.Services.AddSingleton<TicketCommands>();
 builder.Services.AddHostedService<ExpiredSessionSweeper>();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
