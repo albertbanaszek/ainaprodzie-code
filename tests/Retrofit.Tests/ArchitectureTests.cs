@@ -35,7 +35,7 @@ public class ArchitectureTests
     [Fact]
     public void FeatureBoundariesFollowTheAllowlist()
     {
-        string[] platformShared = ["ProblemException", "FieldError", "Validations", "RefusalLog", "JavaText"];
+        string[] platformShared = ["ProblemException", "FieldError", "Validations", "RefusalLog", "JavaText", "InstantConverter"];
         var platform = Namespace("Platform");
         var auth = Namespace("Auth");
         var organization = Namespace("Organization");

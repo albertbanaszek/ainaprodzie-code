@@ -27,6 +27,7 @@ internal static class OpenApi
                 Name = "auth",
                 Description = "Session-cookie authentication. Errors are RFC 9457 problem+json with stable type slugs under https://retrofit.app/problems/.",
             },
+            new() { Name = "tickets", Description = "Tickets the signed-in user may see: a customer those of their organization without internal notes, support staff all of them." },
             new() { Name = "organizations", Description = "Customer organizations. Support sees all of them, a customer only their own." },
             new() { Name = "teams", Description = "Support teams, visible to support staff only." },
             new() { Name = "meta", Description = "Public metadata about the retrofit service (no authentication)." },
@@ -53,6 +54,7 @@ internal static class OpenApi
         DescribeMetaResponse(document);
         DescribeAuthSchemas(document);
         DescribeOrganizationSchemas(document);
+        DescribeTicketSchemas(document);
         return Task.CompletedTask;
     }
 
@@ -113,25 +115,151 @@ internal static class OpenApi
             ("name", Plain(JsonSchemaType.String)));
     }
 
+    /// The ticket read records as the Java `@Schema` annotations described them, written out for the same reason as the
+    /// auth ones: the generator loses the type of every property it reaches through the JSON converters. A nullable
+    /// property is `anyOf` a reference and `null`, or its type and `null`; the enums the generator lists as components
+    /// of their own are written inline instead.
+    private static void DescribeTicketSchemas(OpenApiDocument document)
+    {
+        var schemas = document.Components!.Schemas!;
+        OpenApiSchemaReference NamedRef() => new("NamedRef", document);
+        OpenApiSchema NullableRef() => new() { AnyOf = [NamedRef(), new OpenApiSchema { Type = JsonSchemaType.Null }] };
+        OpenApiSchema NullableText() => new() { Type = JsonSchemaType.String | JsonSchemaType.Null };
+
+        schemas["NamedRef"] = Object(["id", "name"], ("id", Uuid()), ("name", Plain(JsonSchemaType.String)));
+        schemas["ResponseSla"] = Object(
+            ["breached", "responseDeadline", "waitingSeconds"],
+            ("breached", Plain(JsonSchemaType.Boolean)),
+            ("responseDeadline", Instant()),
+            ("waitingSeconds", Count("Waiting time in whole seconds")));
+        schemas["TicketSummary"] = Object(
+            ["assignee", "author", "category", "closedAt", "createdAt", "firstResponseAt", "organization", "priority",
+                "reference", "sla", "status", "team", "title", "unansweredCustomerCommentAt", "updatedAt"],
+            ("assignee", NullableRef()),
+            ("author", NamedRef()),
+            ("category", NullableEnum(TicketCategories)),
+            ("closedAt", Instant(nullable: true)),
+            ("createdAt", Instant()),
+            ("firstResponseAt", Instant(nullable: true)),
+            ("organization", NamedRef()),
+            ("priority", Enum(null, TicketPriorities)),
+            ("reference", ExampleText("RET-1042")),
+            ("sla", new OpenApiSchemaReference("ResponseSla", document)),
+            ("status", Enum(null, TicketStatuses)),
+            ("team", NullableRef()),
+            ("title", Plain(JsonSchemaType.String)),
+            ("unansweredCustomerCommentAt", Instant(
+                "When the unanswered customer comment was written: the latest public comment, by a customer, on a ticket in "
+                + "progress after its first response, so support staff owe the next public comment; null when there is none",
+                nullable: true)),
+            ("updatedAt", Instant()));
+        schemas["TicketPage"] = Object(
+            ["items", "total"],
+            ("items", Array(new OpenApiSchemaReference("TicketSummary", document))),
+            ("total", Count("Tickets on all pages together")));
+        schemas["TicketComment"] = Object(
+            ["author", "body", "createdAt", "fromSupport", "id", "internal"],
+            ("author", NamedRef()),
+            ("body", Plain(JsonSchemaType.String)),
+            ("createdAt", Instant()),
+            ("fromSupport", Plain(JsonSchemaType.Boolean)),
+            ("id", Uuid()),
+            ("internal", Plain(JsonSchemaType.Boolean)));
+        schemas["TicketAuditEntry"] = Object(
+            ["actor", "changedAt", "field", "newValue", "oldValue"],
+            ("actor", NamedRef()),
+            ("changedAt", Instant()),
+            ("field", Enum(null, "CREATED", "TITLE", "DESCRIPTION", "CATEGORY", "PRIORITY", "STATUS", "TEAM", "ASSIGNEE", "RESOLUTION", "LINK")),
+            ("newValue", NullableText()),
+            ("oldValue", NullableText()));
+        schemas["TicketLink"] = Object(
+            ["reference", "relation", "status", "title"],
+            ("reference", Plain(JsonSchemaType.String)),
+            ("relation", Enum(null, "RELATED", "POTENTIAL_DUPLICATE_OF", "HAS_POTENTIAL_DUPLICATE")),
+            ("status", Enum(null, TicketStatuses)),
+            ("title", Plain(JsonSchemaType.String)));
+        schemas["TicketDetails"] = Object(
+            ["comments", "description", "history", "links", "resolution", "summary", "version"],
+            ("comments", Array(new OpenApiSchemaReference("TicketComment", document))),
+            ("description", Plain(JsonSchemaType.String)),
+            ("history", Array(new OpenApiSchemaReference("TicketAuditEntry", document))),
+            ("links", Array(new OpenApiSchemaReference("TicketLink", document))),
+            ("resolution", NullableText()),
+            ("summary", new OpenApiSchemaReference("TicketSummary", document)),
+            ("version", Count("Rises with every change; sent as the `ETag`")));
+        schemas["TicketCounts"] = Object(
+            ["all", "assignedToMe", "dueWithinHour", "myTeam", "pastDeadline", "unansweredCustomerComment", "unassigned"],
+            ("all", Count("Every ticket")),
+            ("assignedToMe", Count("Tickets assigned to the signed-in support member")),
+            ("dueWithinHour", Count("Tickets still awaiting a first response, not closed, whose response deadline falls within the next hour")),
+            ("myTeam", Count("Tickets of the signed-in support member's team")),
+            ("pastDeadline", Count("Tickets still awaiting a first response, not closed, past their response deadline")),
+            ("unansweredCustomerComment", Count("Tickets with an unanswered customer comment: the latest public comment, by a customer, on a ticket in progress after its first response")),
+            ("unassigned", Count("Tickets neither resolved nor closed without an assignee")));
+        schemas["CustomerTicketCounts"] = Object(
+            ["all", "raisedByMe", "waitingForCustomer"],
+            ("all", Count("Every ticket of the organization")),
+            ("raisedByMe", Count("Tickets the signed-in customer raised")),
+            ("waitingForCustomer", Count("The organization's tickets waiting for customer: support staff await an answer")));
+        foreach (var generated in new[] { "AuditedField", "LinkRelation", "TicketCategory", "TicketPriority", "TicketStatus" })
+        {
+            schemas.Remove(generated);
+        }
+    }
+
+    private static readonly string[] TicketStatuses = ["NEW", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED"];
+    private static readonly string[] TicketCategories = ["BUG", "QUESTION", "FEATURE_REQUEST"];
+    private static readonly string[] TicketPriorities = ["LOW", "NORMAL", "HIGH", "CRITICAL"];
+
+    private static OpenApiSchema Instant(string? description = null, bool nullable = false) => new()
+    {
+        Type = nullable ? JsonSchemaType.String | JsonSchemaType.Null : JsonSchemaType.String,
+        Format = "date-time",
+        Description = description,
+    };
+
+    private static OpenApiSchema Count(string description) => new()
+    {
+        Type = JsonSchemaType.Integer,
+        Format = "int64",
+        Description = description,
+    };
+
+    private static OpenApiSchema Array(IOpenApiSchema items) => new() { Type = JsonSchemaType.Array, Items = items };
+
+    private static OpenApiSchema NullableEnum(string[] values) => new()
+    {
+        Type = JsonSchemaType.String | JsonSchemaType.Null,
+        Enum = [.. values.Select(value => (JsonNode)JsonValue.Create(value)!)],
+    };
+
+    private static OpenApiSchema ExampleText(string example) => new()
+    {
+        Type = JsonSchemaType.String,
+#pragma warning disable CS0618 // the committed contract carries `example`, not `examples`
+        Example = JsonValue.Create(example),
+#pragma warning restore CS0618
+    };
+
     private static OpenApiSchema Uuid() => new() { Type = JsonSchemaType.String, Format = "uuid" };
 
     private static OpenApiSchema Plain(JsonSchemaType type) => new() { Type = type };
 
     private static OpenApiSchema Text(string description) => new() { Type = JsonSchemaType.String, Description = description };
 
-    private static OpenApiSchema Enum(string description, params string[] values) => new()
+    private static OpenApiSchema Enum(string? description, params string[] values) => new()
     {
         Type = JsonSchemaType.String,
         Description = description,
         Enum = [.. values.Select(value => (JsonNode)JsonValue.Create(value)!)],
     };
 
-    private static OpenApiSchema Object(params (string Name, OpenApiSchema Schema)[] properties) => Object([], properties);
+    private static OpenApiSchema Object(params (string Name, IOpenApiSchema Schema)[] properties) => Object([], properties);
 
-    private static OpenApiSchema Object(string[] required, params (string Name, OpenApiSchema Schema)[] properties) => new()
+    private static OpenApiSchema Object(string[] required, params (string Name, IOpenApiSchema Schema)[] properties) => new()
     {
         Type = JsonSchemaType.Object,
-        Properties = properties.ToDictionary(property => property.Name, property => (IOpenApiSchema)property.Schema),
+        Properties = properties.ToDictionary(property => property.Name, property => property.Schema),
         Required = required.Length == 0 ? null : new SortedSet<string>(required, StringComparer.Ordinal),
     };
 
@@ -174,6 +302,27 @@ internal static class OpenApi
             ("200", "Every support team with its members"),
             ("401", Unauthenticated),
             ("403", "Problem type slug: auth/forbidden (caller without SUPPORT)")),
+        ["list"] = new("One page of the tickets the signed-in user may see; every filter given applies", "tickets",
+            ("200", "The page and the number of matching tickets"),
+            ("400", "Problem type slug: malformed-request (a parameter of the wrong type or outside its vocabulary)"),
+            ("401", Unauthenticated),
+            ("422", "Problem type slug: validation (errors[].code page.invalid, size.invalid, createdFrom.invalid, createdTo.invalid or "
+                + "deadlineBefore.invalid: an instant outside the years 1 to 9999, or createdFrom after createdTo)")),
+        ["counts"] = new("How many tickets each of support staff's list views holds and how many need a person now, over every ticket "
+            + "whatever a list's search or filters", "tickets",
+            ("200", "The counts"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: ticket/forbidden (a customer)")),
+        ["customerCounts"] = new("How many tickets each of a customer's list views holds, over their organization's tickets whatever a "
+            + "list's search or filters", "tickets",
+            ("200", "The counts"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: ticket/forbidden (support staff, who read /api/tickets/counts)")),
+        ["details"] = new("A ticket with its conversation, audit history and links, as far as the signed-in user may see them", "tickets",
+            ("200", "The ticket"),
+            ("401", Unauthenticated),
+            ("404", "Problem type slug: ticket/not-found (no such ticket, or one the signed-in user may not see: the two are "
+                + "indistinguishable on purpose)")),
         ["meta"] = new("Metadata of the service, read before any session exists", "meta", ("200", "Service metadata")),
         ["login"] = new("Log in with email and password; establishes the session cookie", "auth",
             ("200", "Logged in; SESSION cookie set"),
@@ -213,6 +362,24 @@ internal static class OpenApi
             };
         }
 
+        // The ticket list reads its query from the raw query string, so the generator sees no parameters.
+        if (id == "list")
+        {
+            operation.Parameters = TicketListParameters();
+        }
+
+        if (id == "details")
+        {
+            operation.Parameters![0] = new OpenApiParameter
+            {
+                Name = "reference",
+                In = ParameterLocation.Path,
+                Required = true,
+                Schema = Plain(JsonSchemaType.String),
+                Example = JsonValue.Create("RET-1042"),
+            };
+        }
+
         operation.Tags = new HashSet<OpenApiTagReference> { new(doc.Tag) };
         operation.Responses ??= new OpenApiResponses();
         foreach (var (status, description) in doc.Responses)
@@ -238,7 +405,73 @@ internal static class OpenApi
             }
         }
 
+        if (id == "details" && operation.Responses["200"] is OpenApiResponse found)
+        {
+            found.Headers = new Dictionary<string, IOpenApiHeader>
+            {
+                ["ETag"] = new OpenApiHeader
+                {
+                    Description = "The ticket's version in quotes, such as \"7\"",
+                    Schema = Plain(JsonSchemaType.String),
+                    Style = ParameterStyle.Simple,
+                },
+            };
+        }
+
         return Task.CompletedTask;
+    }
+
+    /// The query of `GET /api/tickets` as the Java `@Parameter` and `@RequestParam` annotations declared it, in order.
+    private static List<IOpenApiParameter> TicketListParameters()
+    {
+        static OpenApiParameter Query(string name, OpenApiSchema schema, string? description = null) => new()
+        {
+            Name = name,
+            In = ParameterLocation.Query,
+            Required = false,
+            Description = description,
+            Schema = schema,
+        };
+
+        static OpenApiSchema Set(params string[] values) => new()
+        {
+            Type = JsonSchemaType.Array,
+            Items = Enum(null, values),
+            UniqueItems = true,
+        };
+
+        static OpenApiSchema Instant() => new() { Type = JsonSchemaType.String, Format = "date-time" };
+
+        static OpenApiSchema Number(int fallback) => new()
+        {
+            Type = JsonSchemaType.Integer,
+            Format = "int32",
+            Default = JsonValue.Create(fallback),
+        };
+
+        var sort = Enum(null, "RECENTLY_UPDATED", "LONGEST_WAITING", "RESPONSE_DEADLINE");
+        sort.Default = JsonValue.Create("RECENTLY_UPDATED");
+        return
+        [
+            Query("text", Plain(JsonSchemaType.String), "A reference such as RET-1042, or text to find in the title or description, from the start of a word"),
+            Query("organizationId", Uuid()),
+            Query("status", Set(TicketStatuses)),
+            Query("category", Set(TicketCategories)),
+            Query("priority", Set(TicketPriorities)),
+            Query("teamId", Uuid()),
+            Query("assigneeId", Uuid()),
+            Query("slaBreached", Plain(JsonSchemaType.Boolean)),
+            Query("authorId", Uuid(), "Tickets raised by this customer"),
+            Query("createdFrom", Instant(), "Tickets created at or after this instant (ISO-8601)"),
+            Query("createdTo", Instant(), "Tickets created before this instant (ISO-8601); not before createdFrom"),
+            Query("deadlineBefore", Instant(),
+                "Tickets still awaiting a first response, not closed, whose response deadline falls before this instant (ISO-8601), the breached ones included"),
+            Query("attention", Enum(null, "PAST_DEADLINE", "DUE_WITHIN_HOUR", "UNANSWERED_CUSTOMER_COMMENT", "UNASSIGNED"),
+                "The tickets one of the desk's counts holds (GET /api/tickets/counts), measured against now"),
+            Query("sort", sort),
+            Query("page", Number(0), "Counts from 0"),
+            Query("size", Number(20), "1 to 100"),
+        ];
     }
 
     /// springdoc lists a response body under `*/*`, as the committed contract does; .NET lists the media type the endpoint declares.

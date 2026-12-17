@@ -70,6 +70,74 @@ public class ContractTests(RetrofitFactory factory)
         AssertEqual(Tag(committed, "teams"), Tag(generated, "teams"));
     }
 
+    [Fact]
+    public async Task TheTicketReadPathsEqualTheCommittedContract()
+    {
+        var generated = await GeneratedAsync();
+        var committed = Committed();
+
+        foreach (var path in new[] { "/api/tickets", "/api/tickets/counts", "/api/tickets/customer-counts", "/api/tickets/{reference}" })
+        {
+            AssertEqual(committed["paths"]![path]!["get"], WithExplicitRequired(generated["paths"]![path]!["get"]!));
+        }
+
+        foreach (var schema in new[]
+        {
+            "NamedRef", "ResponseSla", "TicketSummary", "TicketPage", "TicketComment", "TicketAuditEntry", "TicketLink",
+            "TicketDetails", "TicketCounts", "CustomerTicketCounts",
+        })
+        {
+            AssertEqual(SortedTypes(committed["components"]!["schemas"]![schema]!), SortedTypes(generated["components"]!["schemas"]![schema]!));
+        }
+
+        AssertEqual(Tag(committed, "tickets"), Tag(generated, "tickets"));
+    }
+
+    /// Microsoft.OpenApi lists `null` first in a nullable `type` array, springdoc last; the export writer of phase 5
+    /// orders them as committed, so here the order of a type array is left out of the comparison.
+    private static JsonNode SortedTypes(JsonNode schema)
+    {
+        var copy = schema.DeepClone();
+        var pending = new Stack<JsonNode>([copy]);
+        while (pending.TryPop(out var node))
+        {
+            if (node is JsonObject obj)
+            {
+                if (obj["type"] is JsonArray types)
+                {
+                    var sorted = types.Select(type => type!.GetValue<string>()).Order(StringComparer.Ordinal).ToList();
+                    obj["type"] = new JsonArray([.. sorted.Select(type => (JsonNode)JsonValue.Create(type)!)]);
+                }
+
+                foreach (var (_, child) in obj)
+                {
+                    if (child is not null) pending.Push(child);
+                }
+            }
+            else if (node is JsonArray array)
+            {
+                foreach (var child in array)
+                {
+                    if (child is not null) pending.Push(child);
+                }
+            }
+        }
+
+        return copy;
+    }
+
+    /// The generator leaves out `required: false`, the default of a query parameter, which springdoc wrote out; the two
+    /// documents say the same.
+    private static JsonNode WithExplicitRequired(JsonNode operation)
+    {
+        foreach (var parameter in operation["parameters"]?.AsArray() ?? [])
+        {
+            parameter!["required"] ??= false;
+        }
+
+        return operation;
+    }
+
     private static JsonNode Tag(JsonNode document, string name) =>
         document["tags"]!.AsArray().Single(tag => tag!["name"]!.GetValue<string>() == name)!;
 
