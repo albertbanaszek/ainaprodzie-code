@@ -27,6 +27,8 @@ internal static class OpenApi
                 Name = "auth",
                 Description = "Session-cookie authentication. Errors are RFC 9457 problem+json with stable type slugs under https://retrofit.app/problems/.",
             },
+            new() { Name = "organizations", Description = "Customer organizations. Support sees all of them, a customer only their own." },
+            new() { Name = "teams", Description = "Support teams, visible to support staff only." },
             new() { Name = "meta", Description = "Public metadata about the retrofit service (no authentication)." },
         };
         document.Components ??= new OpenApiComponents();
@@ -50,6 +52,7 @@ internal static class OpenApi
         };
         DescribeMetaResponse(document);
         DescribeAuthSchemas(document);
+        DescribeOrganizationSchemas(document);
         return Task.CompletedTask;
     }
 
@@ -85,6 +88,32 @@ internal static class OpenApi
         schemas.Remove("Language");
         schemas.Remove("Role");
     }
+
+    /// The organization records, written out for the same reason as the auth ones. `Team.members` refers to `TeamMember`.
+    private static void DescribeOrganizationSchemas(OpenApiDocument document)
+    {
+        var schemas = document.Components!.Schemas!;
+        schemas["Organization"] = Object(
+            ["firstResponseSlaMinutes", "id", "name"],
+            ("firstResponseSlaMinutes", new OpenApiSchema { Type = JsonSchemaType.Integer, Format = "int32" }),
+            ("id", Uuid()),
+            ("name", Plain(JsonSchemaType.String)));
+        schemas["TeamMember"] = Object(["id", "name"], ("id", Uuid()), ("name", Plain(JsonSchemaType.String)));
+        schemas["Team"] = Object(
+            ["description", "id", "member", "members", "name"],
+            ("description", Plain(JsonSchemaType.String)),
+            ("id", Uuid()),
+            ("member", new OpenApiSchema { Type = JsonSchemaType.Boolean, Description = "true when this is the signed-in user's team" }),
+            ("members", new OpenApiSchema
+            {
+                Type = JsonSchemaType.Array,
+                Description = "The team's enabled support staff, sorted by name ignoring case",
+                Items = new OpenApiSchemaReference("TeamMember", document),
+            }),
+            ("name", Plain(JsonSchemaType.String)));
+    }
+
+    private static OpenApiSchema Uuid() => new() { Type = JsonSchemaType.String, Format = "uuid" };
 
     private static OpenApiSchema Plain(JsonSchemaType type) => new() { Type = type };
 
@@ -133,6 +162,18 @@ internal static class OpenApi
     /// The summary, tag and response descriptions of the Java `@Operation` and `@ApiResponse` annotations, by operation id.
     private static readonly Dictionary<string, OperationDoc> Operations = new()
     {
+        ["listOrganizations"] = new("The organizations visible to the signed-in user, sorted by name ignoring case", "organizations",
+            ("200", "Support: every organization; customer: their own"),
+            ("401", Unauthenticated)),
+        ["getOrganization"] = new("One organization visible to the signed-in user", "organizations",
+            ("200", "The organization"),
+            ("400", "Problem type slug: malformed-request (id is not a UUID)"),
+            ("401", Unauthenticated),
+            ("404", "Problem type slug: organization/not-found (identical body for an unknown id and for another organization's id)")),
+        ["listTeams"] = new("Every support team, sorted by name ignoring case, marking the signed-in user's own team and listing its enabled support staff", "teams",
+            ("200", "Every support team with its members"),
+            ("401", Unauthenticated),
+            ("403", "Problem type slug: auth/forbidden (caller without SUPPORT)")),
         ["meta"] = new("Metadata of the service, read before any session exists", "meta", ("200", "Service metadata")),
         ["login"] = new("Log in with email and password; establishes the session cookie", "auth",
             ("200", "Logged in; SESSION cookie set"),
@@ -160,6 +201,18 @@ internal static class OpenApi
         }
 
         operation.Summary = doc.Summary;
+        if (id == "getOrganization")
+        {
+            // The id is parsed by hand from a string, so the generator cannot know it is a uuid.
+            operation.Parameters![0] = new OpenApiParameter
+            {
+                Name = "id",
+                In = ParameterLocation.Path,
+                Required = true,
+                Schema = Uuid(),
+            };
+        }
+
         operation.Tags = new HashSet<OpenApiTagReference> { new(doc.Tag) };
         operation.Responses ??= new OpenApiResponses();
         foreach (var (status, description) in doc.Responses)

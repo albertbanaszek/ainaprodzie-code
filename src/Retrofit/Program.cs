@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using Retrofit.Auth;
+using Retrofit.Organization;
 using Retrofit.Platform;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +13,10 @@ builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<UserRepository>();
 builder.Services.AddSingleton<LoginService>();
 builder.Services.AddSingleton<LanguagePreference>();
+builder.Services.AddSingleton<CallerLookup>();
+builder.Services.AddSingleton<OrganizationRepository>();
+builder.Services.AddSingleton<OrganizationAccess>();
+builder.Services.AddSingleton<TeamRepository>();
 builder.Services.AddHostedService<ExpiredSessionSweeper>();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -32,6 +37,8 @@ app.UseMiddleware<RouteMatrix>();
 StaticSite.UseFiles(app);
 MetaEndpoints.Map(app);
 AuthEndpoints.Map(app);
+OrganizationEndpoints.Map(app);
+TeamEndpoints.Map(app);
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 Health.Map(app);
 StaticSite.MapFallbacks(app);

@@ -41,6 +41,39 @@ public class ContractTests(RetrofitFactory factory)
     }
 
     [Fact]
+    public async Task TheOrganizationPathsEqualTheCommittedContract()
+    {
+        var generated = await GeneratedAsync();
+        var committed = Committed();
+
+        foreach (var path in new[] { "/api/organizations", "/api/organizations/{id}" })
+        {
+            AssertEqual(committed["paths"]![path], generated["paths"]![path]);
+        }
+
+        AssertEqual(committed["components"]!["schemas"]!["Organization"], generated["components"]!["schemas"]!["Organization"]);
+        AssertEqual(Tag(committed, "organizations"), Tag(generated, "organizations"));
+    }
+
+    [Fact]
+    public async Task TheTeamPathsEqualTheCommittedContract()
+    {
+        var generated = await GeneratedAsync();
+        var committed = Committed();
+
+        AssertEqual(committed["paths"]!["/api/teams"], generated["paths"]!["/api/teams"]);
+        foreach (var schema in new[] { "Team", "TeamMember" })
+        {
+            AssertEqual(committed["components"]!["schemas"]![schema], generated["components"]!["schemas"]![schema]);
+        }
+
+        AssertEqual(Tag(committed, "teams"), Tag(generated, "teams"));
+    }
+
+    private static JsonNode Tag(JsonNode document, string name) =>
+        document["tags"]!.AsArray().Single(tag => tag!["name"]!.GetValue<string>() == name)!;
+
+    [Fact]
     public async Task InfoMatchesAndServersAreAbsent()
     {
         var generated = await GeneratedAsync();
