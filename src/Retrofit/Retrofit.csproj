@@ -21,4 +21,14 @@
     <InternalsVisibleTo Include="Retrofit.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <SpaInput Include="../../frontend/src/**;../../frontend/index.html;../../frontend/pnpm-lock.yaml" />
+  </ItemGroup>
+
+  <Target Name="BuildSpa" BeforeTargets="Build" Condition="'$(SkipFrontend)' != 'true'"
+          Inputs="@(SpaInput)" Outputs="wwwroot/index.html">
+    <Exec Command="pnpm -C ../../frontend install --frozen-lockfile" />
+    <Exec Command="pnpm -C ../../frontend build --outDir ../src/Retrofit/wwwroot --emptyOutDir" />
+  </Target>
+
 </Project>

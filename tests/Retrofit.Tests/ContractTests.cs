@@ -1,0 +1,64 @@
+using System.Text.Json.Nodes;
+
+namespace Retrofit.Tests;
+
+/// The generated document is compared with the committed `docs/api/openapi.json`, the contract the SPA types come from.
+[Collection("retrofit")]
+public class ContractTests(RetrofitFactory factory)
+{
+    private static readonly string CommittedPath = Path.Combine(FindRepoRoot(), "docs", "api", "openapi.json");
+
+    [Fact]
+    public async Task TheMetaPathEqualsTheCommittedContract()
+    {
+        var generated = await GeneratedAsync();
+        var committed = Committed();
+
+        AssertEqual(committed["paths"]!["/api/meta"], generated["paths"]!["/api/meta"]);
+        AssertEqual(committed["components"]!["schemas"]!["MetaResponse"], generated["components"]!["schemas"]!["MetaResponse"]);
+    }
+
+    [Fact]
+    public async Task InfoMatchesAndServersAreAbsent()
+    {
+        var generated = await GeneratedAsync();
+        var committed = Committed();
+
+        // Microsoft.OpenApi writes 3.1.1 for OpenApi3_1; the committed file says 3.1.0 and phase 5 writes the file itself.
+        Assert.StartsWith("3.1.", generated["openapi"]!.GetValue<string>());
+        AssertEqual(committed["info"], generated["info"]);
+        Assert.Null(generated["servers"]);
+        Assert.Null(committed["servers"]);
+    }
+
+    [Fact]
+    public async Task TheProblemDetailSchemaEqualsTheCommittedOne()
+    {
+        var generated = await GeneratedAsync();
+        var committed = Committed();
+
+        AssertEqual(committed["components"]!["schemas"]!["ProblemDetail"], generated["components"]!["schemas"]!["ProblemDetail"]);
+    }
+
+    private async Task<JsonNode> GeneratedAsync()
+    {
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/openapi/v1.json");
+        response.EnsureSuccessStatusCode();
+        return JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+    }
+
+    private static JsonNode Committed() => JsonNode.Parse(File.ReadAllText(CommittedPath))!;
+
+    private static void AssertEqual(JsonNode? expected, JsonNode? actual) =>
+        Assert.True(JsonNode.DeepEquals(expected, actual),
+            $"expected:\n{expected?.ToJsonString()}\nactual:\n{actual?.ToJsonString()}");
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "docs", "api", "openapi.json")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("repository root not found");
+    }
+}
