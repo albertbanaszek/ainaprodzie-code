@@ -33,6 +33,11 @@ internal sealed class ProblemException : Exception
 
     public string Type => TypeOf(Slug);
 
+    /// Writes this problem as the response body, for code outside the exception handler (a filter that answers itself),
+    /// with the charset the Java filter chain named in the content type.
+    public Task WriteAsync(HttpContext context) =>
+        ProblemWriter.WriteAsync(context, this, "application/problem+json;charset=UTF-8");
+
     public static string TypeOf(string slug) => TypeBase + slug;
 
     /// The request needs a session the caller does not have, or no longer has.

@@ -11,7 +11,7 @@ public class StartupTests(RetrofitFactory factory)
     {
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/api/nope");
+        var response = await client.GetAsync("/nope.js");
 
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
     }

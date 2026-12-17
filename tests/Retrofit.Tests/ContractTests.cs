@@ -19,6 +19,28 @@ public class ContractTests(RetrofitFactory factory)
     }
 
     [Fact]
+    public async Task TheAuthPathsEqualTheCommittedContract()
+    {
+        var generated = await GeneratedAsync();
+        var committed = Committed();
+
+        foreach (var path in new[] { "/api/auth/login", "/api/auth/logout", "/api/auth/session", "/api/auth/language" })
+        {
+            AssertEqual(committed["paths"]![path], generated["paths"]![path]);
+        }
+
+        foreach (var schema in new[] { "LoginRequest", "LanguageRequest", "SessionUser" })
+        {
+            AssertEqual(committed["components"]!["schemas"]![schema], generated["components"]!["schemas"]![schema]);
+        }
+
+        Assert.Contains(generated["tags"]!.AsArray(), tag => tag!["name"]!.GetValue<string>() == "auth");
+        AssertEqual(
+            committed["tags"]!.AsArray().Single(tag => tag!["name"]!.GetValue<string>() == "auth"),
+            generated["tags"]!.AsArray().Single(tag => tag!["name"]!.GetValue<string>() == "auth"));
+    }
+
+    [Fact]
     public async Task InfoMatchesAndServersAreAbsent()
     {
         var generated = await GeneratedAsync();

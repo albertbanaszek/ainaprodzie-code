@@ -22,6 +22,11 @@ internal static class OpenApi
         document.Info = new OpenApiInfo { Title = "OpenAPI definition", Version = "v0" };
         document.Tags = new HashSet<OpenApiTag>
         {
+            new()
+            {
+                Name = "auth",
+                Description = "Session-cookie authentication. Errors are RFC 9457 problem+json with stable type slugs under https://retrofit.app/problems/.",
+            },
             new() { Name = "meta", Description = "Public metadata about the retrofit service (no authentication)." },
         };
         document.Components ??= new OpenApiComponents();
@@ -44,6 +49,7 @@ internal static class OpenApi
             },
         };
         DescribeMetaResponse(document);
+        DescribeAuthSchemas(document);
         return Task.CompletedTask;
     }
 
@@ -56,6 +62,49 @@ internal static class OpenApi
             "retrofit");
         meta.Properties["apiVersion"] = Text("Version of this server build (the Maven project version).", "0.0.1-SNAPSHOT");
     }
+
+    /// The auth records as the Java `@Schema` annotations described them. The generator marks a `string?` property nullable
+    /// and every constructor parameter required, and lists an enum under a name of its own: written out here instead,
+    /// the document is what the contract says whatever the generator does.
+    private static void DescribeAuthSchemas(OpenApiDocument document)
+    {
+        var schemas = document.Components!.Schemas!;
+        schemas["LoginRequest"] = Object(("email", Plain(JsonSchemaType.String)), ("password", Plain(JsonSchemaType.String)));
+        schemas["LanguageRequest"] = Object(["language"], ("language", Text("en or pl")));
+        schemas["SessionUser"] = Object(
+            ["displayName", "email", "id", "language", "roles"],
+            ("displayName", Plain(JsonSchemaType.String)),
+            ("email", Plain(JsonSchemaType.String)),
+            ("id", new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" }),
+            ("language", Enum("UI language of a user.", "en", "pl")),
+            ("roles", new OpenApiSchema
+            {
+                Type = JsonSchemaType.Array,
+                Items = Enum("User role. USER is a customer, SUPPORT is support staff.", "USER", "SUPPORT"),
+            }));
+        schemas.Remove("Language");
+        schemas.Remove("Role");
+    }
+
+    private static OpenApiSchema Plain(JsonSchemaType type) => new() { Type = type };
+
+    private static OpenApiSchema Text(string description) => new() { Type = JsonSchemaType.String, Description = description };
+
+    private static OpenApiSchema Enum(string description, params string[] values) => new()
+    {
+        Type = JsonSchemaType.String,
+        Description = description,
+        Enum = [.. values.Select(value => (JsonNode)JsonValue.Create(value)!)],
+    };
+
+    private static OpenApiSchema Object(params (string Name, OpenApiSchema Schema)[] properties) => Object([], properties);
+
+    private static OpenApiSchema Object(string[] required, params (string Name, OpenApiSchema Schema)[] properties) => new()
+    {
+        Type = JsonSchemaType.Object,
+        Properties = properties.ToDictionary(property => property.Name, property => (IOpenApiSchema)property.Schema),
+        Required = required.Length == 0 ? null : new SortedSet<string>(required, StringComparer.Ordinal),
+    };
 
     private static OpenApiSchema Text(string description, string example) => new()
     {
@@ -76,18 +125,66 @@ internal static class OpenApi
         return Task.CompletedTask;
     }
 
+    private sealed record OperationDoc(string Summary, string Tag, params (string Status, string Description)[] Responses);
+
+    private const string Unauthenticated = "Problem type slug: auth/unauthenticated";
+    private const string MissingCsrf = "Problem type slug: auth/forbidden (missing CSRF token)";
+
+    /// The summary, tag and response descriptions of the Java `@Operation` and `@ApiResponse` annotations, by operation id.
+    private static readonly Dictionary<string, OperationDoc> Operations = new()
+    {
+        ["meta"] = new("Metadata of the service, read before any session exists", "meta", ("200", "Service metadata")),
+        ["login"] = new("Log in with email and password; establishes the session cookie", "auth",
+            ("200", "Logged in; SESSION cookie set"),
+            ("400", "Problem type slug: malformed-request (body is not JSON)"),
+            ("401", "Problem type slug: auth/invalid-credentials (identical body for every authentication failure, blank or missing fields included)"),
+            ("403", MissingCsrf)),
+        ["logout"] = new("Log out; invalidates the current session (idempotent)", "auth",
+            ("204", "Session invalidated (also when no session existed)"),
+            ("403", MissingCsrf)),
+        ["session"] = new("The signed-in user, read fresh from the database on every call", "auth",
+            ("200", "Authenticated session"),
+            ("401", "Problem type slug: auth/unauthenticated (no session, or the user has since been disabled or removed)")),
+        ["language"] = new("Store the signed-in user's UI language", "auth",
+            ("204", "Language stored"),
+            ("401", Unauthenticated),
+            ("403", MissingCsrf),
+            ("422", "Problem type slug: validation (errors[].code field.required or language.unknown)")),
+    };
+
     private static Task TransformOperation(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken ct)
     {
-        if (operation.OperationId == "meta")
+        if (operation.OperationId is not { } id || !Operations.TryGetValue(id, out var doc))
         {
-            operation.Summary = "Metadata of the service, read before any session exists";
-            operation.Tags = new HashSet<OpenApiTagReference> { new("meta") };
-            if (operation.Responses?.TryGetValue("200", out var ok) == true)
+            return Task.CompletedTask;
+        }
+
+        operation.Summary = doc.Summary;
+        operation.Tags = new HashSet<OpenApiTagReference> { new(doc.Tag) };
+        operation.Responses ??= new OpenApiResponses();
+        foreach (var (status, description) in doc.Responses)
+        {
+            if (int.Parse(status) >= 400)
             {
-                ok.Description = "Service metadata";
+                operation.Responses[status] = new OpenApiResponse
+                {
+                    Description = description,
+                    Content = new Dictionary<string, OpenApiMediaType>
+                    {
+                        ["application/problem+json"] = new()
+                        {
+                            Schema = new OpenApiSchemaReference("ProblemDetail", context.Document),
+                        },
+                    },
+                };
+            }
+            else if (operation.Responses.TryGetValue(status, out var ok))
+            {
+                ok.Description = description;
                 AnyMediaType(ok);
             }
         }
+
         return Task.CompletedTask;
     }
 
