@@ -10,7 +10,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 seed="$root/src/main/resources/db/seed"
 compose=(docker compose -f "$root/compose.yaml")
 if [[ -z "${RESET_DEMO_DATA_PSQL:-}" ]]; then
-  # The app stops the container when it shuts down, and exec reaches only a running one.
+  # The container may be stopped, and exec reaches only a running one.
   "${compose[@]}" up -d --wait postgres
   # compose.yaml has no healthcheck, so --wait returns before PostgreSQL accepts connections. A first start also
   # runs a temporary server that listens on the socket only, so probe over TCP, which the final server opens last.
@@ -44,12 +44,13 @@ BEGIN
             RETURN;
         END IF;
     END IF;
-    RAISE EXCEPTION 'This database has no demo data to reset. Start the app once with the dev profile '
-        '(./mvnw spring-boot:run) so Liquibase creates the schema and the demo data, then run the script again.';
+    RAISE EXCEPTION 'This database has no demo data to reset. Migrate it with the dev context '
+        '(scripts/migrate-db --context-filter=schema,dev update) so Liquibase creates the schema and the demo data, '
+        'then run the script again.';
 END
 $$;
-LOCK TABLE ticket, ticket_comment, ticket_link, ticket_audit_entry, idempotency_key, app_user, team, organization
-    IN ACCESS EXCLUSIVE MODE;
+LOCK TABLE ticket, ticket_comment, ticket_link, ticket_audit_entry, idempotency_key, app_user, team, organization,
+    user_session IN ACCESS EXCLUSIVE MODE;
 SQL
   # The rollback knows only the demo organizations' tickets: one elsewhere can point at a demo team or account, and
   # would keep a ticket number the restart hands out again.
@@ -58,7 +59,7 @@ DO \$\$
 BEGIN
     IF EXISTS (SELECT FROM ticket WHERE organization_id NOT IN $demo_organizations) THEN
         RAISE EXCEPTION 'This database has tickets outside the demo organizations, which the reset does not know. '
-            'Delete them first, or recreate the database (docker compose down -v) and start the app again.';
+            'Delete them first, or recreate the database (docker compose down -v) and migrate it again.';
     END IF;
 END
 \$\$;
@@ -78,7 +79,10 @@ SQL
   cat "$seed/demo-data-rollback.sql"
   echo
   # The rollback keeps the two original accounts, which the dev-seed-users changeset made. Deleted here, the seed
-  # inserts them in full with the same ids, so whatever was changed on them goes and their sessions stay.
+  # inserts them in full with the same ids, so whatever was changed on them goes. Their sessions would go with them
+  # (user_session cascades on the account), so they are set aside first and put back once the seed has run.
+  echo "CREATE TEMPORARY TABLE kept_session ON COMMIT DROP AS"
+  echo "    SELECT * FROM user_session WHERE user_id IN $original_accounts;"
   echo "DELETE FROM app_user WHERE id IN $original_accounts;"
   echo '\echo Restarting the ticket numbers at 1001'
   echo 'ALTER TABLE ticket ALTER COLUMN number RESTART WITH 1001;'
@@ -90,6 +94,7 @@ SQL
   for constraint in app_user_single_role_affiliation_check app_user_team_fk app_user_organization_fk; do
     echo "ALTER TABLE app_user ADD CONSTRAINT $constraint :$constraint;"
   done
+  echo 'INSERT INTO user_session SELECT * FROM kept_session;'
   echo '\echo Done'
   echo "SELECT count(*) AS tickets, 'RET-' || min(number) AS first, 'RET-' || max(number) AS last FROM ticket;"
 }

@@ -26,7 +26,7 @@ A complete, deliberately realistic support desk built to have AI retrofitted int
 
 - Support staff: a queue and a ticket at a time, all day, on a desktop browser. SLA pressure is continuous (24/7 clock, no business calendar), so waiting time, response deadline and breaches must read at a glance.
 - Customers: occasional visits to raise a ticket or check on one, from desktop or mobile.
-- Training: run locally (`./mvnw spring-boot:run`, demo data seeded under the `dev` profile), shown on a projector and on participants' laptops, inspected next to its source code and branch diffs.
+- Training: run locally (`dotnet run --project src/Retrofit`, demo data seeded by `scripts/migrate-db --context-filter=schema,dev update`), shown on a projector and on participants' laptops, inspected next to its source code and branch diffs.
 - AI surfaces added on lesson branches must slot into the existing app (chat, knowledge base, triage queue with proposed changes, sources, escalation reason, waiting time and reviewer), not replace it.
 
 ## Capabilities and Constraints

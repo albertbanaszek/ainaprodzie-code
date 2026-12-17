@@ -29,8 +29,8 @@ public class ArchitectureTests
             .And().DoNotHaveFullNameMatching($@"^Retrofit\.{ns}\.({string.Join("|", allowed)})(\+.*)?$")
             .As($"{ns} types outside the allowlist");
 
-    // The rules for namespaces that hold no types yet match nothing; WithoutRequiringPositiveResults keeps them from failing.
-    private static void Holds(ArchRule<IType> rule) => rule.WithoutRequiringPositiveResults().Check(Architecture);
+    // Every feature namespace now holds types, so a rule that matches none fails instead of passing vacuously.
+    private static void Holds(ArchRule<IType> rule) => rule.Check(Architecture);
 
     [Fact]
     public void FeatureBoundariesFollowTheAllowlist()
@@ -61,6 +61,22 @@ public class ArchitectureTests
 
         // Nothing depends on Ticket.
         Holds(Types().That().AreNot(ticket).Should().NotDependOnAny(ticket));
+    }
+
+    [Fact]
+    public void TheBoundaryRulesMatchTypesAndSeeTheDependenciesTheyForbid()
+    {
+        foreach (var feature in new[] { "Platform", "Auth", "Organization", "Ticket" })
+        {
+            Assert.NotEmpty(Namespace(feature).GetObjects(Architecture));
+        }
+
+        Assert.NotEmpty(PlatformExcept("ProblemException").GetObjects(Architecture));
+        Assert.NotEmpty(Named("Organization", "Caller", "CallerLookup").GetObjects(Architecture));
+
+        // Ticket really depends on Caller, so forbidding it must fail: the rules would otherwise pass for any input.
+        var forbidden = Types().That().Are(Namespace("Ticket")).Should().NotDependOnAny(Named("Organization", "Caller", "CallerLookup"));
+        Assert.ThrowsAny<Exception>(() => forbidden.Check(Architecture));
     }
 
     [Fact]

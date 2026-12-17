@@ -1,11 +1,9 @@
-# Expects the fat jar to be built first: ./mvnw package
+# Expects the app published first: dotnet publish src/Retrofit -c Release -o publish
 # Then: docker build -t retrofit:<version> .
-FROM eclipse-temurin:25-jre
-RUN useradd --system --uid 1001 --home-dir /app --shell /usr/sbin/nologin retrofit
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
-COPY target/retrofit-*.jar app.jar
-USER retrofit
+COPY publish/ .
+USER app
 EXPOSE 8080
-# Without an explicit cap the JVM takes 25% of container RAM.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENV ASPNETCORE_URLS=http://+:8080
+ENTRYPOINT ["dotnet", "Retrofit.dll"]

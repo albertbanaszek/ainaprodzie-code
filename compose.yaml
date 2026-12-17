@@ -1,3 +1,4 @@
+# Only PostgreSQL for local development. The schema comes from the Liquibase CLI: scripts/migrate-db --context-filter=schema,dev update
 services:
   postgres:
     image: 'postgres:18'

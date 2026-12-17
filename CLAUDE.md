@@ -24,11 +24,11 @@ This project uses the maister plugin for structured development workflows. When 
 
 ## Build and Run
 
-- `./mvnw spring-boot:run`: dev profile, PostgreSQL from compose, dev seed, app on :8080
-- `./mvnw -Dskip.frontend spring-boot:run` plus `pnpm -C frontend dev`: hot reload on :5173
-- `./mvnw verify`: SPA build, backend tests (Testcontainers, Docker required), contract export
+- `docker compose up -d postgres`, then `scripts/migrate-db --context-filter=schema,dev update` (Liquibase in Docker, bash), then `dotnet run --project src/Retrofit`: PostgreSQL from compose, schema and dev seed applied by the CLI, app on :8080 (the SPA build needs Node 24 and pnpm on PATH)
+- `dotnet run --project src/Retrofit -p:SkipFrontend=true` plus `pnpm -C frontend dev`: hot reload on :5173
+- `dotnet test tests/Retrofit.Tests`: SPA build, backend tests (Testcontainers, Docker required), contract export; add `-p:SkipFrontend=true` to skip the SPA build
 - `cd frontend && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`: frontend checks (Node 24 on PATH, pinned in `.nvmrc`)
-- `pnpm -C frontend generate:api && git diff --exit-code docs/api/openapi.json frontend/src/api/types.gen.ts`: contract drift check
+- `dotnet test tests/Retrofit.Tests -p:SkipFrontend=true --filter OpenApiExportTests && pnpm -C frontend generate:api && git diff --exit-code docs/api/openapi.json frontend/src/api/types.gen.ts`: contract drift check
 
 ## Course Branches
 
@@ -36,4 +36,4 @@ This project uses the maister plugin for structured development workflows. When 
 
 ## Architecture Rule
 
-One Maven module, plain feature packages, no Spring Modulith, no multitenancy. New features are sibling packages of `app.retrofit.platform` and `app.retrofit.auth`.
+One ASP.NET Core project (`src/Retrofit`), feature folders as namespaces (`Retrofit.Platform`, `Retrofit.Auth`, `Retrofit.Organization`, `Retrofit.Ticket`), every type `internal`, no multitenancy. Cross-feature dependencies follow an allowlist that `ArchitectureTests` enforces. New features are sibling folders of `Platform` and `Auth`, registered in `Program.cs`.
