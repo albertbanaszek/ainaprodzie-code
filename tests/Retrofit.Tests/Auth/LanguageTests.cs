@@ -34,6 +34,8 @@ public sealed class LanguageTests(RetrofitFactory factory) : IDisposable
     {
         var user = await _users.Create(Role.USER);
         var session = await factory.LoginAs(user);
+        // The test row is stamped by the database clock, the update by the host's; the container's clock can run ahead.
+        await factory.Scalar<int>("UPDATE app_user SET updated_at = now() - interval '1 day' WHERE id = @id RETURNING 1", new { id = user.Id });
         var before = await UpdatedAt(user.Id);
 
         await PutLanguage(session, """{"language":"pl"}""");
@@ -74,6 +76,20 @@ public sealed class LanguageTests(RetrofitFactory factory) : IDisposable
             Assert.Equal("language", error.GetProperty("field").GetString());
             Assert.Equal("field.required", error.GetProperty("code").GetString());
         }
+    }
+
+    [Fact]
+    public async Task LanguageBodyOfAnotherMediaTypeIsUnsupportedMediaType()
+    {
+        var session = await factory.LoginAs(await _users.Create(Role.USER));
+        var csrf = await AuthClient.PrimeCsrf(_http);
+        var request = AuthClient.Request(HttpMethod.Put, "/api/auth/language", $"{csrf.Cookie}; SESSION={session}", csrf.Header);
+        request.Content = new StringContent("""{"language":"pl"}""", System.Text.Encoding.UTF8, "text/plain");
+
+        var response = await _http.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
+        Assert.Equal(Problems + "unsupported-media-type", (await AuthClient.Body(response)).GetProperty("type").GetString());
     }
 
     [Fact]

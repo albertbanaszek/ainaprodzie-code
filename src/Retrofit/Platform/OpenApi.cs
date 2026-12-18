@@ -528,6 +528,8 @@ internal static class OpenApi
 
     private static readonly Dictionary<string, RequestBodyDoc> RequestBodies = new()
     {
+        ["login"] = new("LoginRequest", true),
+        ["language"] = new("LanguageRequest", true),
         ["create"] = new("CreateTicketRequest", true),
         ["addComment"] = new("AddCommentRequest", true),
         ["close"] = new("CloseTicketRequest", false),

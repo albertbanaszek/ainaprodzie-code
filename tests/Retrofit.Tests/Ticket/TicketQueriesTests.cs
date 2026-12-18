@@ -54,7 +54,7 @@ public class TicketQueriesTests(RetrofitFactory factory)
         var customer = await _callers.Current(await _fixtures.Customer(await _fixtures.Organization()));
         var foreign = await _fixtures.Ticket(await _fixtures.Customer(await _fixtures.Organization())).Insert();
 
-        Assert.Null(await _queries.FindState(customer, foreign.Reference, true));
+        Assert.Null(await FindState(customer, foreign.Reference, true));
     }
 
     [Fact]
@@ -75,8 +75,8 @@ public class TicketQueriesTests(RetrofitFactory factory)
             "Charged twice", "Two invoices for March.", TicketStatus.RESOLVED, TicketPriority.HIGH, TicketCategory.BUG,
             new NamedRef(team, teamName!), new NamedRef(assignee, assigneeName!), "Refunded.", null, null);
 
-        var asAuthor = await _queries.FindState(await _callers.Current(author), ticket.Reference, false);
-        var lockedForSupport = await _queries.FindState(await _callers.Current(assignee), ticket.Reference, true);
+        var asAuthor = await FindState(await _callers.Current(author), ticket.Reference, false);
+        var lockedForSupport = await FindState(await _callers.Current(assignee), ticket.Reference, true);
 
         Assert.Equal(expected, asAuthor);
         Assert.Equal(expected, lockedForSupport);
@@ -87,7 +87,7 @@ public class TicketQueriesTests(RetrofitFactory factory)
         var customer = await _fixtures.Customer(await _fixtures.Organization());
         var foreign = await _fixtures.Ticket(await _fixtures.Customer(await _fixtures.Organization())).Insert();
 
-        Assert.Null(await _queries.Find(customer, foreign.Reference));
+        Assert.Null(await _queries.Find(await _callers.Current(customer), foreign.Reference));
     }
 
     [Fact]
@@ -95,11 +95,12 @@ public class TicketQueriesTests(RetrofitFactory factory)
     {
         var customer = await _fixtures.Customer(await _fixtures.Organization());
         var ticket = await _fixtures.Ticket(customer).Insert();
+        var caller = await _callers.Current(customer);
 
-        Assert.NotNull(await _queries.Find(customer, " " + ticket.Reference.ToLowerInvariant() + " "));
-        Assert.Null(await _queries.Find(customer, ticket.Reference["RET-".Length..]));
-        Assert.Null(await _queries.Find(customer, "RET-"));
-        Assert.Null(await _queries.Find(customer, "RET-99999999999999999999"));
+        Assert.NotNull(await _queries.Find(caller, " " + ticket.Reference.ToLowerInvariant() + " "));
+        Assert.Null(await _queries.Find(caller, ticket.Reference["RET-".Length..]));
+        Assert.Null(await _queries.Find(caller, "RET-"));
+        Assert.Null(await _queries.Find(caller, "RET-99999999999999999999"));
     }
 
     [Fact]
@@ -115,8 +116,8 @@ public class TicketQueriesTests(RetrofitFactory factory)
         await _fixtures.Comment(ticket.Id, support, true, "Customer is on the churn list.", created + TimeSpan.FromHours(2));
         await _fixtures.Comment(ticket.Id, customer, false, "Attached.", created + TimeSpan.FromHours(3));
 
-        var asCustomer = (await _queries.Find(customer, ticket.Reference))!;
-        var asSupport = (await _queries.Find(support, ticket.Reference))!;
+        var asCustomer = (await Find(customer, ticket.Reference))!;
+        var asSupport = (await Find(support, ticket.Reference))!;
 
         Assert.Equal(["Could you send a screenshot?", "Attached."], asCustomer.Comments.Select(comment => comment.Body));
         Assert.Equal(
@@ -257,9 +258,9 @@ public class TicketQueriesTests(RetrofitFactory factory)
         await _fixtures.Link(related.Id, ticket.Id, "RELATED", support);
         await _fixtures.Link(ticket.Id, foreignOriginal.Id, "POTENTIAL_DUPLICATE", support);
 
-        var asCustomer = (await _queries.Find(customer, ticket.Reference))!;
-        var asSupport = (await _queries.Find(support, ticket.Reference))!;
-        var originalAsSupport = (await _queries.Find(support, foreignOriginal.Reference))!;
+        var asCustomer = (await Find(customer, ticket.Reference))!;
+        var asSupport = (await Find(support, ticket.Reference))!;
+        var originalAsSupport = (await Find(support, foreignOriginal.Reference))!;
 
         Assert.Equal([(LinkRelation.RELATED, related.Reference, "Same problem last week")],
             asCustomer.Links.Select(link => (link.Relation, link.Reference, link.Title)));
@@ -283,8 +284,8 @@ public class TicketQueriesTests(RetrofitFactory factory)
         await _fixtures.Audit(ticket.Id, support, now.AddSeconds(-60), "LINK", null, "RELATED " + related.Reference);
         await _fixtures.Audit(ticket.Id, support, now, "LINK", null, "POTENTIAL_DUPLICATE " + foreign.Reference);
 
-        var asCustomer = (await _queries.Find(customer, ticket.Reference))!.History;
-        var asSupport = (await _queries.Find(support, ticket.Reference))!.History;
+        var asCustomer = (await Find(customer, ticket.Reference))!.History;
+        var asSupport = (await Find(support, ticket.Reference))!.History;
 
         Assert.Equal(["RELATED " + related.Reference], asCustomer.Select(entry => entry.NewValue));
         Assert.Equal(["RELATED " + related.Reference, "POTENTIAL_DUPLICATE " + foreign.Reference],
@@ -303,7 +304,7 @@ public class TicketQueriesTests(RetrofitFactory factory)
         await _fixtures.Audit(ticket.Id, support, triagedAt, "TEAM", null, "Identity");
         await _fixtures.Audit(ticket.Id, support, triagedAt + TimeSpan.FromHours(2), "STATUS", "IN_PROGRESS", "RESOLVED");
 
-        var history = (await _queries.Find(customer, ticket.Reference))!.History;
+        var history = (await Find(customer, ticket.Reference))!.History;
 
         Assert.Equal(
             [(AuditedField.TEAM, null, "Identity"), (AuditedField.STATUS, "NEW", "IN_PROGRESS"),
@@ -627,12 +628,24 @@ public class TicketQueriesTests(RetrofitFactory factory)
     private async Task<List<string>> References(Guid callerId, FilterBuilder filter) =>
         (await _queries.List(callerId, filter.Build(), FirstPage(100))).Items.Select(item => item.Reference).ToList();
 
+    private async Task<TicketDetails?> Find(Guid callerId, string reference) =>
+        await _queries.Find(await _callers.Current(callerId), reference);
+
+    private async Task<Retrofit.Ticket.Ticket?> FindState(Caller caller, string reference, bool forUpdate)
+    {
+        await using var connection = await factory.DataSource.OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        var state = await _queries.FindState(connection, transaction, caller, reference, forUpdate);
+        await transaction.CommitAsync();
+        return state;
+    }
+
     private static FilterBuilder InOrganization(Guid organizationId) => new FilterBuilder().WithOrganization(organizationId);
 
     private static TicketPageRequest FirstPage(int size) => new(TicketSort.RECENTLY_UPDATED, 0, size);
 
     private async Task<TicketSummary> Summary(Guid callerId, InsertedTicket ticket) =>
-        (await _queries.Find(callerId, ticket.Reference))!.Summary;
+        (await _queries.Find(await _callers.Current(callerId), ticket.Reference))!.Summary;
 
     private static void SameItems(IEnumerable<string> expected, IEnumerable<string> actual, string? because = null) =>
         Assert.True(expected.Order(StringComparer.Ordinal).SequenceEqual(actual.Order(StringComparer.Ordinal)),

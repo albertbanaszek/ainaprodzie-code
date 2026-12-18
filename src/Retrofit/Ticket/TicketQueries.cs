@@ -225,14 +225,10 @@ internal sealed class TicketQueries(NpgsqlDataSource dataSource, CallerLookup ca
     }
 
     /// The ticket with this reference, or null when there is none or the caller may not see it.
-    public async Task<TicketDetails?> Find(Guid callerId, string reference, CancellationToken ct = default) =>
-        await Find(await callers.Current(callerId, ct), reference, ct);
-
-    /// As `Find(Guid, string)` for a caller the operation has already looked up.
     public async Task<TicketDetails?> Find(Caller caller, string reference, CancellationToken ct = default) =>
         await Read((connection, transaction) => Find(connection, transaction, caller, reference, ct), ct);
 
-    /// As `Find(Caller, string)` on a command's open transaction, so a write answers with what it has just written.
+    /// As `Find(Caller, string, CancellationToken)` on a command's open transaction, so a write answers with what it has just written.
     public async Task<TicketDetails?> Find(NpgsqlConnection connection, NpgsqlTransaction transaction, Caller caller,
         string reference, CancellationToken ct = default)
     {
@@ -262,18 +258,7 @@ internal sealed class TicketQueries(NpgsqlDataSource dataSource, CallerLookup ca
     }
 
     /// What a write decides on, or null when there is no such ticket or the caller may not see it. `forUpdate` holds
-    /// the ticket row until the enclosing transaction ends; this overload opens its own, so it holds it only until the
-    /// call returns.
-    public async Task<Ticket?> FindState(Caller caller, string reference, bool forUpdate, CancellationToken ct = default)
-    {
-        await using var connection = await dataSource.OpenConnectionAsync(ct);
-        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
-        var state = await FindState(connection, transaction, caller, reference, forUpdate, ct);
-        await transaction.CommitAsync(ct);
-        return state;
-    }
-
-    /// As `FindState(Caller, string, bool)` on a command's open transaction, where the lock lasts to its end.
+    /// the ticket row until the enclosing transaction ends.
     public async Task<Ticket?> FindState(NpgsqlConnection connection, NpgsqlTransaction transaction, Caller caller,
         string reference, bool forUpdate, CancellationToken ct = default)
     {

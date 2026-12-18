@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using Dapper;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -140,6 +141,19 @@ public sealed class AuthFlowTests(RetrofitFactory factory) : IDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains($"\"type\":\"{Problems}malformed-request\"", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task LoginBodyOfAnotherMediaTypeIsUnsupportedMediaType()
+    {
+        var csrf = await AuthClient.PrimeCsrf(_http);
+        var request = AuthClient.Request(HttpMethod.Post, "/api/auth/login", csrf.Cookie, csrf.Header);
+        request.Content = new StringContent("""{"email":"a@b.c","password":"x"}""", Encoding.UTF8, "text/plain");
+
+        var response = await _http.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
+        Assert.Contains($"\"type\":\"{Problems}unsupported-media-type\"", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]

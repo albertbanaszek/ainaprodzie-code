@@ -537,8 +537,11 @@ describe('TicketPage', () => {
     renderTicket('ret-1042')
 
     await openTicket()
-    const reads = calls.filter((call) => call.url.startsWith('/api/tickets/'))
-    expect(reads.map((call) => call.url)).toEqual(['/api/tickets/ret-1042', TICKET_URL])
+    await waitFor(() =>
+      expect(
+        calls.filter((call) => call.url.startsWith('/api/tickets/')).map((call) => call.url),
+      ).toEqual(['/api/tickets/ret-1042', TICKET_URL]),
+    )
   })
 
   it('keeps the list it was opened from for All tickets, through a redirect and a linked ticket', async () => {

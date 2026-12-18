@@ -53,6 +53,19 @@ public class SessionStoreTests(RetrofitFactory factory)
     }
 
     [Fact]
+    public async Task RolesAreStoredInDeclarationOrderWhateverOrderTheSetHolds()
+    {
+        var userId = await InsertUser();
+        var store = new SessionStore(factory.DataSource, new TestClock(Start));
+
+        await store.Create(userId, new HashSet<Role> { Role.SUPPORT, Role.USER });
+
+        await using var connection = await factory.DataSource.OpenConnectionAsync();
+        var stored = await connection.QuerySingleAsync<string[]>("SELECT roles FROM user_session WHERE user_id = @userId", new { userId });
+        Assert.Equal(["USER", "SUPPORT"], stored);
+    }
+
+    [Fact]
     public async Task AnAcceptedLookupSlidesTheExpiryByEightHours()
     {
         var userId = await InsertUser();
@@ -114,9 +127,6 @@ public class SessionStoreTests(RetrofitFactory factory)
         Assert.Null(await store.Find(token));
         Assert.NotNull(await store.Find(other));
         Assert.Single(await Rows(userId));
-
-        await store.DeleteForUser(userId);
-        Assert.Empty(await Rows(userId));
     }
 
     [Fact]

@@ -18,7 +18,11 @@ internal sealed class CallerLookup(NpgsqlDataSource dataSource)
     /// The session principal's name identifier is the user id, never the email. A principal without one is refused as
     /// unauthenticated.
     public Task<Caller> Current(ClaimsPrincipal principal, CancellationToken ct = default) =>
-        Current(SignedInUser.Id(principal) ?? throw AuthProblems.Unauthenticated(), ct);
+        Current(Id(principal), ct);
+
+    /// The signed-in user's id read off the principal without a database read, for a caller that hands it to a service
+    /// which resolves the user itself.
+    public static Guid Id(ClaimsPrincipal principal) => SignedInUser.Id(principal) ?? throw AuthProblems.Unauthenticated();
 
     /// The schema gives every user exactly one role, and a customer always has an organization. A user disabled or
     /// removed since the enabled-user check admitted the request, or an id with no user at all, is refused with the same

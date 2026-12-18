@@ -137,11 +137,13 @@ describe('TicketFactsEditor', () => {
     renderAs('SUPPORT', [ticketDetails()])
     await openTicket()
     const status = (await screen.findByRole('combobox', { name: 'Status' })) as HTMLSelectElement
-    expect(Array.from(status.options).map((o) => o.value)).toEqual([
-      'IN_PROGRESS',
-      'WAITING_FOR_CUSTOMER',
-      'RESOLVED',
-    ])
+    await waitFor(() =>
+      expect(Array.from(status.options).map((o) => o.value)).toEqual([
+        'IN_PROGRESS',
+        'WAITING_FOR_CUSTOMER',
+        'RESOLVED',
+      ]),
+    )
     // Closed is never offered, but how to close is said only where Close ticket is on the page.
     expect(status.getAttribute('aria-describedby')).toBeNull()
 
@@ -152,8 +154,10 @@ describe('TicketFactsEditor', () => {
     ])
     await openTicket()
     const reopen = (await screen.findByRole('combobox', { name: 'Status' })) as HTMLSelectElement
-    expect(Array.from(reopen.options).map((o) => o.value)).toEqual(['RESOLVED', 'IN_PROGRESS'])
-    expect(screen.getByRole('button', { name: 'Close ticket' })).toBeTruthy()
+    await waitFor(() =>
+      expect(Array.from(reopen.options).map((o) => o.value)).toEqual(['RESOLVED', 'IN_PROGRESS']),
+    )
+    expect(await screen.findByRole('button', { name: 'Close ticket' })).toBeTruthy()
     const hint = document.getElementById(reopen.getAttribute('aria-describedby')!)!
     expect(hint.textContent).toBe('To close it, use Close ticket at the top of the page.')
 

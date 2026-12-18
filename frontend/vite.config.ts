@@ -38,5 +38,9 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    // Chakra renders slowly in jsdom; with every file in parallel a test can pass the 5 s default.
+    testTimeout: 20000,
+    // Under full parallelism jsdom starves: typing drops characters whatever the timeout.
+    maxWorkers: 2,
   },
 })

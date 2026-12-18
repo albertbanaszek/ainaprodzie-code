@@ -190,7 +190,10 @@ describe('TicketContentPanel', () => {
     await userEvent.type(descriptionBox(), ' More.')
     await userEvent.click(saveButton())
 
-    expect((await screen.findByRole('alert')).textContent).toBe('This text is too long.')
+    // The blank-title alert may still be on screen until the refused save answers.
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('This text is too long.'),
+    )
     expect(descriptionBox().getAttribute('aria-invalid')).toBe('true')
     expect(patches()[0].body).toEqual({ description: 'Clicking Export does nothing. More.' })
   })

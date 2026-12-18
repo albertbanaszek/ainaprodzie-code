@@ -73,10 +73,10 @@ describe('LoginPage', () => {
     await user.type(await screen.findByLabelText('Email'), 'jane@example.com')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
+    expect((await screen.findByRole('alert')).textContent).toBe('This field is required.')
     expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBeNull()
     const password = screen.getByLabelText('Password')
     expect(password.getAttribute('aria-invalid')).toBe('true')
-    expect(screen.getByRole('alert').textContent).toBe('This field is required.')
     expect(calls.some((call) => call.url === '/api/auth/login')).toBe(false)
   })
 

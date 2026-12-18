@@ -2,7 +2,7 @@
 // very first import and memoizes the answer for the process.
 import './local-storage.ts'
 import { afterEach, expect } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 
 import i18n from '../i18n/index.ts'
 
@@ -25,6 +25,10 @@ void i18n.init({
 // `changeLanguage`, not a second `init({ lng })`: a live detector overrides
 // `lng` and would carry this pin off with it.
 await i18n.changeLanguage('en')
+
+// Under a full parallel run a `findBy*`/`waitFor` can need more than Testing
+// Library's 1000 ms default to see a render; it stays below the 20 s test timeout.
+configure({ asyncUtilTimeout: 5000 })
 
 // jsdom does not implement the media/layout APIs Chakra UI v3 touches on render.
 if (typeof window.matchMedia !== 'function') {

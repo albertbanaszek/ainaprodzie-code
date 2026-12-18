@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <SpaInput Include="../../frontend/src/**;../../frontend/index.html;../../frontend/pnpm-lock.yaml" />
+    <SpaInput Include="../../frontend/src/**;../../frontend/index.html;../../frontend/pnpm-lock.yaml;../../frontend/public/**;../../frontend/vite.config.ts;../../frontend/package.json;../../frontend/tsconfig*.json" />
   </ItemGroup>
 
   <Target Name="BuildSpa" BeforeTargets="Build" Condition="'$(SkipFrontend)' != 'true'"

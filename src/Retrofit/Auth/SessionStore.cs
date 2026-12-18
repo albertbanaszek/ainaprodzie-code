@@ -34,7 +34,7 @@ internal sealed class SessionStore(NpgsqlDataSource dataSource, TimeProvider clo
             {
                 hash = Hash(token),
                 userId,
-                roles = roles.Select(role => role.ToString()).Order().ToArray(),
+                roles = roles.Order().Select(role => role.ToString()).ToArray(),
                 now,
                 expiresAt = now + Timeout,
             },
@@ -64,13 +64,6 @@ internal sealed class SessionStore(NpgsqlDataSource dataSource, TimeProvider clo
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await connection.ExecuteAsync(new CommandDefinition(
             "DELETE FROM user_session WHERE token_hash = @hash", new { hash = Hash(token) }, cancellationToken: ct));
-    }
-
-    public async Task DeleteForUser(Guid userId, CancellationToken ct = default)
-    {
-        await using var connection = await dataSource.OpenConnectionAsync(ct);
-        await connection.ExecuteAsync(new CommandDefinition(
-            "DELETE FROM user_session WHERE user_id = @userId", new { userId }, cancellationToken: ct));
     }
 
     private static byte[] Hash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));

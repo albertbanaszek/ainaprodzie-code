@@ -1,3 +1,5 @@
+using Retrofit.Platform;
+
 namespace Retrofit.Auth;
 
 /// Session-cookie authentication: login, logout, the signed-in user and the language preference. Who may call what is
@@ -33,8 +35,11 @@ internal static class AuthEndpoints
         public static SessionUser Of(UserRecord user) => new(user.Id, user.Email, user.DisplayName, user.Roles, user.Language);
     }
 
-    private static async Task<SessionUser> Login(LoginRequest body, HttpContext context, LoginService login) =>
-        SessionUser.Of(await login.Login(body.Email ?? "", body.Password ?? "", context));
+    private static async Task<SessionUser> Login(HttpContext context, LoginService login)
+    {
+        var body = await RequestBodyReader.Read<LoginRequest>(context);
+        return SessionUser.Of(await login.Login(body.Email ?? "", body.Password ?? "", context));
+    }
 
     private static async Task<IResult> Logout(HttpContext context, LoginService login)
     {
@@ -50,8 +55,9 @@ internal static class AuthEndpoints
             : throw AuthProblems.Unauthenticated();
     }
 
-    private static async Task<IResult> ChangeLanguage(LanguageRequest body, HttpContext context, LanguagePreference preference)
+    private static async Task<IResult> ChangeLanguage(HttpContext context, LanguagePreference preference)
     {
+        var body = await RequestBodyReader.Read<LanguageRequest>(context);
         var id = SignedInUser.Id(context.User) ?? throw AuthProblems.Unauthenticated();
         await preference.Change(id, body.Language, context.RequestAborted);
         return TypedResults.NoContent();
