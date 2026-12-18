@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-17-a-middleware-that-answers-a-request-95b163",
+  "label": "A middleware that answers a request matches the framework's refusal exactly",
+  "line": "- A middleware that answers a request itself produces the same refusal as the pipeline it bypasses — same problem body and log line through one shared helper, and the exact Content-Type, charset included — why: a short-circuited refusal otherwise differs in body, logging or media type from the same refusal thrown elsewhere, and the SPA or a contract test sees two shapes; where: auth, CSRF, enabled-user and any future short-circuiting middleware; shown by: AuthProblems.Refuse and AuthFlowTests.anonymousSessionIsUnauthenticatedAndPrimesReadableCsrfCookie",
+  "action": "extend",
+  "extends": "global/error-handling.md › Refusals Are problem+json With a Stable Slug",
+  "destination": ".maister/docs/standards/global/error-handling.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"migrations/2026-12-17-backend-dotnet-rewrite","date":"2026-12-17","evidence":"groups 10 and 11"}
+  ]
+}

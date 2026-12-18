@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-17-a-command-reads-through-its-own-d5db65",
+  "label": "A command reads through its own transaction",
+  "line": "- A command that writes and then reads (to render its answer or take a lock) does it on its own connection and transaction, never through a shared read helper that opens its own: a second connection cannot see the uncommitted rows, and a read-only transaction cannot take SELECT ... FOR UPDATE — why: the answer misses the command's own write, or the lock fails at runtime; where: every ticket command and any future command reusing a query service; shown by: TicketQueries.Find needing a connection+transaction overload and FindState opening its own read-write transaction",
+  "action": "extend",
+  "extends": "backend/queries.md › Transactions",
+  "destination": ".maister/docs/standards/backend/queries.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"migrations/2026-12-17-backend-dotnet-rewrite","date":"2026-12-17","evidence":"group 18 (two lines)"}
+  ]
+}

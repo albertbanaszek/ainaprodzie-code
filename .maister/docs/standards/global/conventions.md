@@ -14,7 +14,7 @@ A PR title is a Conventional Commit, because main is built from squash merges wh
 Example: `fix(auth): a disabled account gets the same 401 as a wrong password`
 
 ### Configuration and Secrets
-Configuration that differs per environment comes from environment variables, read in `application.yml`; secrets and API keys are never committed.
+Configuration that differs per environment comes from environment variables through ASP.NET Core configuration, read once at startup: `ConnectionStrings__Default` (Npgsql keyword format; the app refuses to start without it, with a message that names it) and `ASPNETCORE_ENVIRONMENT` (`Development` exposes the OpenAPI document and reads `appsettings.Development.json`, which holds the local compose database and log levels). The Liquibase CLI reads `DB_URL` (JDBC), `DB_USERNAME` and `DB_PASSWORD`. Secrets and API keys are never committed.
 
 ### Minimal Dependencies
-Add a dependency only when the platform (Spring Boot, Chakra UI, the JDK) has no way to do the job.
+Add a dependency only when the platform (.NET, ASP.NET Core, Chakra UI) has no way to do the job. The backend's production dependencies are `Npgsql`, `Dapper`, `BCrypt.Net-Next` and `Microsoft.AspNetCore.OpenApi`; a fifth needs a reason the platform cannot meet.

@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-17-reset-seed-and-rollback-scripts-are-f2f061",
+  "label": "Reset, seed and rollback scripts are checked against new cascading foreign keys",
+  "line": "- A migration that adds a table with an ON DELETE CASCADE foreign key to a table some maintenance script deletes and re-inserts checks that script, since the delete silently empties the new table — why: a reset/seed/rollback script written before the table existed wipes its rows (sessions, history) with no error; where: scripts/reset-demo-data, seed changesets, rollbacks of any changeset; shown by: the reset test's session check after user_session cascaded from app_user",
+  "action": "extend",
+  "extends": "backend/architecture.md › Liquibase Migration Conventions",
+  "destination": ".maister/docs/standards/backend/architecture.md",
+  "guards": "data-loss",
+  "caught_by": null,
+  "state": "applied",
+  "closed": {"file":".maister/docs/standards/backend/architecture.md","rule":"Liquibase Migration Conventions","by":"Albert Banaszek","date":"2026-12-18"},
+  "seen_in": [
+    {"run":"migrations/2026-12-17-backend-dotnet-rewrite","date":"2026-12-17","evidence":"group 23"}
+  ]
+}

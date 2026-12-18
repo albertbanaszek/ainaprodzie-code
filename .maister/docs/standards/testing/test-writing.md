@@ -1,13 +1,13 @@
 ## Test Writing
 
 ### Test Behaviour Through the Public Surface
-Test what the code does through what its callers use: the HTTP API, the rendered component, a package's public method. A refactor that keeps the behaviour keeps the tests green.
+Test what the code does through what its callers use: the HTTP API, the rendered component, the `internal` method another feature calls. A refactor that keeps the behaviour keeps the tests green.
 
 ### Names State the Behaviour
-A test method's name is the behaviour as a sentence in camelCase, with no `should` or `test` prefix (`seededAccountsAreAbsentUnderTestProfile`, `healthIsPublicAndUp`).
+A test method's name is the behaviour as a sentence in PascalCase, with no `Should` or `Test` prefix (`SeededAccountsAreAbsentUnderTestContext`, `HealthChecksTheDatabaseAndAnswersUp`). A test is a `[Fact]`, or a `[Theory]` when only the data varies (`ProbesAnswerUp(string path)`).
 
 ### Real Database, Fakes Only Outside the Process
-Backend tests run against real PostgreSQL ([test-infrastructure.md](test-infrastructure.md)), never a mocked repository; only what leaves the process is faked. Frontend tests stub `fetch` with `stubFetch` from `frontend/src/test/harness.tsx`, routed by URL.
+Backend tests run against real PostgreSQL ([test-infrastructure.md](test-infrastructure.md)), never a mocked repository; only what leaves the process is faked, and the clock is a `TimeProvider` the test passes in. Frontend tests stub `fetch` with `stubFetch` from `frontend/src/test/harness.tsx`, routed by URL.
 
 ### Depth Follows Risk
 The rules that cost most when wrong (who may see and do what, the ticket lifecycle, the SLA clock, conflicts) are tested at every edge; plain wiring gets one test that it works.

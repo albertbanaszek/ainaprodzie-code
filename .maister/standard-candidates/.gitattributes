@@ -1,0 +1,2 @@
+# Two branches that each add a sighting to one candidate keep both lines when merged.
+*.json merge=union

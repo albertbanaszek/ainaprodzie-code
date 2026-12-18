@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-17-docker-from-git-bash-path-conversion-66c648",
+  "label": "Docker from Git Bash: path conversion off for Docker, back on for other launchers",
+  "line": "- A repo script that calls `docker run -v` from Git Bash on Windows sets MSYS_NO_PATHCONV=1 and passes the host path with `pwd -W`, and unsets it before calling a launcher that needs Git Bash path conversion (./mvnw, other Java or Node launchers) — why: without it the mount path is mangled, with it left on the next launcher gets unconverted paths; where: scripts/migrate-db, scripts/reset-demo-data and any later script mixing Docker with other launchers; shown by: scripts/migrate-db and the first two scripts/run-oracle runs",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/global/shell-scripts.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "applied",
+  "closed": {"file":".maister/docs/standards/global/shell-scripts.md","rule":"Docker Mounts From Git Bash Turn Off Path Conversion","by":"Albert Banaszek","date":"2026-12-18"},
+  "seen_in": [
+    {"run":"migrations/2026-12-17-backend-dotnet-rewrite","date":"2026-12-17","evidence":"groups 2 and 5"}
+  ]
+}

@@ -1,3 +1,4 @@
+<!-- Maintained by maister — edit the source documents, not this file. -->
 # Documentation Index
 
 **IMPORTANT**: Read this file at the beginning of any development task to understand available documentation and standards.
@@ -36,84 +37,77 @@ Located in `docs/adr/`. Each record states one decision, its reason and the alte
 - [0002](../../docs/adr/0002-ticket-writes-go-through-one-command-service.md): every ticket write goes through one command service (`TicketCommands`); a write that does one thing is its own command, and support staff edit the ticket's fields in one merge patch (`PATCH` with `TicketChanges`), because the ticket page saves them in one form.
 - [0003](../../docs/adr/0003-conflicts-by-version-and-retries-by-shape.md): conflicts are detected by the ticket's version; retries are safe because operations are idempotent by shape, with an optional `Idempotency-Key` only for raising a ticket and adding a comment.
 - [0004](../../docs/adr/0004-ticket-lifecycle.md): the allowed status transitions, who may close a ticket, the status changes caused by comments and when the author may edit a ticket.
-- [0005](../../docs/adr/0005-hand-written-sql-and-a-ticket-record-for-writes.md): data access is hand-written SQL on `JdbcClient` without an ORM; ticket writes go through the transitions of the `Ticket` record and one conditional write, while who may act stays in `TicketCommands`.
+- [0005](../../docs/adr/0005-hand-written-sql-and-a-ticket-record-for-writes.md): data access is hand-written SQL on Dapper over Npgsql without an ORM; ticket writes go through the transitions of the `Ticket` record and one conditional write, while who may act stays in `TicketCommands`.
 
 ---
 
-## Technical Standards
+## Standards: global
 
-### Global Standards
+### Coding Style (`standards/global/coding-style.md`)
+How code in every language is named, formatted and kept lean. Read in full before: naming from the glossary, formatting with oxfmt and the pre-commit hook, the backend's warning-free build, dead code, backward compatibility, shared logic, blank, strip and length checks through `JavaText`.
 
-Located in `.maister/docs/standards/global/`
+### Commenting (`standards/global/commenting.md`)
+When and how code is commented. Read in full before: writing a comment, explaining a non-obvious why, change or history comments.
 
-#### Coding Style ([standards/global/coding-style.md](standards/global/coding-style.md))
-Names from the domain (`GLOSSARY.md`), automatic formatting (oxfmt, enforced by a lefthook pre-commit hook and `pnpm format:check`), no dead code, no backward compatibility unless required, DRY for logic that must change together, null-guarded set membership (Java's `Set.of`/`List.of`/`Map.of` throw on `contains(null)`, so a membership test on a nullable value checks the null first).
+### Development Conventions (`standards/global/conventions.md`)
+How changes, commits, configuration and dependencies are handled. Read in full before: updating docs and ADRs with a change, Conventional Commit titles, environment configuration (`ConnectionStrings__Default`, `ASPNETCORE_ENVIRONMENT`), secrets, adding a dependency.
 
-#### Commenting ([standards/global/commenting.md](standards/global/commenting.md))
-Let code speak for itself, comment sparingly (only the non-obvious "why"), no change or history comments.
+### Error Handling (`standards/global/error-handling.md`)
+How refusals and failures reach the caller. Read in full before: refusing a request as problem+json (`ProblemException`, `ProblemPipeline`), choosing a slug, a middleware that answers itself, user-facing error messages, degrading gracefully.
 
-#### Development Conventions ([standards/global/conventions.md](standards/global/conventions.md))
-Documentation updated in the same change (the ADRs of a touched area read first and amended by a change that departs from them), Conventional Commit titles (`type(scope)!: description`, scopes such as `auth`, `platform`, `frontend`, `deps`), configuration from environment variables and no committed secrets, a dependency only when the platform cannot do the job.
+### Minimal Implementation (`standards/global/minimal-implementation.md`)
+How much to build. Read in full before: adding stubs, abstractions or options without a current caller, cleaning up after exploration.
 
-#### Error Handling ([standards/global/error-handling.md](standards/global/error-handling.md))
-Refusals as problem+json with a stable slug (`ProblemException`, `ProblemDetailAdvice`), user messages that name the cause without internals, graceful degradation.
+### Shell Scripts (`standards/global/shell-scripts.md`)
+How repository shell scripts behave under Git Bash on Windows. Read in full before: a script that mounts a host path with `docker run -v`, `MSYS_NO_PATHCONV`, `pwd -W`.
 
-#### Minimal Implementation ([standards/global/minimal-implementation.md](standards/global/minimal-implementation.md))
-Build only what a current caller uses (no stubs, speculative abstractions or unused options), delete what exploration left behind.
+### Validation (`standards/global/validation.md`)
+How input is checked on the server and the client. Read in full before: field errors and their codes (`Platform.Validations`), malformed values, allowlists with exact case, business rules in `TicketCommands` and the `Ticket` record, storing text as written.
 
-#### Validation ([standards/global/validation.md](standards/global/validation.md))
-Server-side always with client-side for feedback, every invalid field at once as `FieldError`s with stable codes (`platform.Validations`), allowlists over blocklists, business rules in `TicketCommands` and the `Ticket` record, text stored as written with injection prevented where it is used.
+## Standards: frontend
 
-### Frontend Standards
+### Accessibility (`standards/frontend/accessibility.md`)
+How the SPA stays usable by keyboard and screen reader. Read in full before: semantic HTML, keyboard navigation and the focus ring, text and non-text contrast, labels and alt text, ARIA, heading structure, focus management.
 
-Located in `.maister/docs/standards/frontend/`
+### Components (`standards/frontend/components.md`)
+How React components are split and shared. Read in full before: a new component, reusing a `components/ui` primitive, showing a ticket fact in a second place, props and their doc comments, component state.
 
-#### Accessibility ([standards/frontend/accessibility.md](standards/frontend/accessibility.md))
-Semantic HTML, keyboard navigation with the ink focus ring, text and non-text contrast (4.5:1 and 3:1), labels and alt text, screen reader checks through the accessibility tree, ARIA when needed, heading structure, focus management.
+### CSS (`standards/frontend/css.md`)
+How the SPA is styled. Read in full before: Chakra styling, controls sharing a form row, layout that changes with state, checking phone and desktop widths, table layout for state-dependent cells.
 
-#### Components ([standards/frontend/components.md](standards/frontend/components.md))
-Single responsibility, reuse a `components/ui` primitive before building, one owner per ticket fact (a status, priority or response clock shown in two places renders through the same component), composability, typed props with doc comments only for the non-obvious, encapsulation, consistent naming, local state, minimal props.
+### Design System Standards (`standards/frontend/design-system.md`)
+How the code holds `DESIGN.md`. Read in full before: building UI, semantic tokens in `frontend/src/theme.ts`, colours, fonts, the button recipe, font sizes, shared primitives in `frontend/src/components/ui`.
 
-#### CSS ([standards/frontend/css.md](standards/frontend/css.md))
-Styling through Chakra, one geometry for controls sharing a form row, no context shifts when state changes (what the reader unfolds grows downward from the touched control), verified at phone and desktop widths, fixed table layout for state-dependent cells.
+### Responsive Design (`standards/frontend/responsive.md`)
+How layouts adapt to width and pointer. Read in full before: responsive props and breakpoints, fixed geometry where state varies, phone-width testing, touch targets, typography, source order.
 
-#### Design System ([standards/frontend/design-system.md](standards/frontend/design-system.md))
-`DESIGN.md` as the description of the design system (read it before building UI, update it with the change), Chakra UI v3, semantic tokens defined once in `frontend/src/theme.ts` (paper and ink, ink for action and focus, red for trouble, amber and green for lamps and notes), self-hosted fonts, the button recipe, font sizes still literals as known drift, no colour literals in components, shared primitives in `frontend/src/components/ui`.
+### SPA Architecture Standards (`standards/frontend/spa-architecture.md`)
+How the Vite SPA is structured. Read in full before: i18n keys, plurals and `Trans` links, URL paths, generated API types, enum-keyed maps, TanStack Query and `useTicketWrites`, filters and paging in the URL, failed refetches, local state and drafts.
 
-#### Responsive Design ([standards/frontend/responsive.md](standards/frontend/responsive.md))
-Mobile-first responsive props, Chakra's breakpoints as the only width switch points, fixed pixel geometry where state varies, testing at phone widths, the touch floor on a coarse pointer, readable typography, source order as reading order.
+## Standards: backend
 
-#### SPA Architecture ([standards/frontend/spa-architecture.md](standards/frontend/spa-architecture.md))
-Vite SPA with no SSR, i18n with English default and Polish translation, English URL paths, plural keys, a link inside a sentence through `Trans` under a tag name that is no HTML element (a void one such as `link` renders empty), bundles registered centrally in `i18n/index.ts`, TypeScript strict with generated API types, exhaustive enum-keyed maps with a guarded lookup, TanStack Query for server state, ticket-page writes through `useTicketWrites`, list filters and paging in the URL (invalid values dropped, a page past the end moved to the last, a no-op change written nowhere), a failed refetch keeps the loaded view (`isLoadingError`, not `error`), React local state otherwise (a draft that survives leaving the page in `sessionStorage`), flat state with derived values in render.
+### API Design (`standards/backend/api.md`)
+How HTTP endpoints and their OpenAPI contract are shaped. Read in full before: paths and commands, merge patches, versioning, status codes, response schemas in the transformers, nullable references, optional request fields and body reading, enum vocabularies in the contract.
 
-### Backend Standards
+### Backend Architecture Standards (`standards/backend/architecture.md`)
+How the ASP.NET Core project is laid out. Read in full before: feature folders and `Program.cs`, cross-feature dependencies and the `ArchitectureTests` allowlist, sessions and CSRF, middleware order, the OpenAPI contract, Liquibase changesets and contexts, cascades a maintenance script hits.
 
-Located in `.maister/docs/standards/backend/`
+### C# Language (`standards/backend/csharp.md`)
+How C# is written in the backend. Read in full before: records, pattern matching and raw strings, primary constructors and `TimeProvider`, `///` documentation comments, nullable reference types, variants instead of nullable fields, type visibility.
 
-#### API Design ([standards/backend/api.md](standards/backend/api.md))
-Plural kebab-case resources under `/api` nested at most two levels, ticket writes as commands with the support field edit as one merge patch (ADR 0002), no version in the path, status codes by what the caller can do (`409`, `412`/`428`, `422`), honest OpenAPI schemas (`requiredMode = REQUIRED` on responses, `anyOf` for nullable refs), optional request fields boxed in Java, no explicit `type` on an enum `@Schema`.
+### Models (`standards/backend/models.md`)
+How tables and their rows are modelled. Read in full before: table and column names, timestamps, database constraints, indexes, role lists.
 
-#### Architecture ([standards/backend/architecture.md](standards/backend/architecture.md))
-One Maven module with plain feature packages (`platform`, `auth`, future features as siblings), no Spring Modulith and no multitenancy, package-private by default, session-cookie authentication, OpenAPI as the single contract source, Liquibase run by the app with contexts `schema` and `dev`, one changeset per timestamped file with a rollback, never edited once applied, and indexes on populated tables built `CONCURRENTLY`.
+### Database Queries (`standards/backend/queries.md`)
+How the backend reads and writes PostgreSQL with Dapper over Npgsql (ADR 0005). Read in full before: SQL parameters, N+1 risks, column lists, row mapping, `timestamptz` values, typed nulls, transactions and row locks, caching.
 
-#### Java Language ([standards/backend/java.md](standards/backend/java.md))
-Modern Java 25 (records, sealed interfaces, pattern matching, text blocks), Markdown `///` as the only documentation-comment style, checked by `-Xlint:dangling-doc-comments`, JSpecify `@NullMarked` packages with type-use `@Nullable`, sealed types instead of nullable fields that depend on a variant.
+## Standards: testing
 
-#### Models ([standards/backend/models.md](standards/backend/models.md))
-Singular snake_case tables (`app_user` because `user` is reserved), `created_at`/`updated_at` as `timestamptz`, constraints in the database too, indexed foreign keys and list columns, role lists as sets.
+### Test Infrastructure Standards (`standards/testing/test-infrastructure.md`)
+How the test toolchain runs and what every change must pass. Read in full before: the `RetrofitFactory` Testcontainers fixture, demo-data suites, hosts with other configuration, SPA API path constants, the contract export and drift check, Node and pnpm, skipping the SPA build.
 
-#### Queries ([standards/backend/queries.md](standards/backend/queries.md))
-Named parameters on `JdbcClient` without an ORM (ADR 0005), no N+1, select only needed columns, reading and writing `timestamptz` through `Timestamp`, caller-supplied instants bound as UTC `OffsetDateTime`, a transaction per multi-row command, no query cache (per-request data read once per operation).
-
-### Testing Standards
-
-Located in `.maister/docs/standards/testing/`
-
-#### Test Infrastructure ([standards/testing/test-infrastructure.md](standards/testing/test-infrastructure.md))
-Testcontainers PostgreSQL via `@ServiceConnection` and the shared `RandomPortContext` (only the reset-script suite seeds the dev data, in a database of its own), every SPA API path is a constant typed `satisfies keyof paths` so `pnpm typecheck` checks it against the contract, spy sets and imports are part of the context key, resource-removal red gates need `target/classes` cleared, the contract export (backend first with `-Dskip.frontend` when the SPA already uses what it adds) and the drift check (run locally), frontend tooling on Node 24.
-
-#### Test Writing ([standards/testing/test-writing.md](standards/testing/test-writing.md))
-Behaviour through the public surface, names that state the behaviour (no `should` prefix), real PostgreSQL with fakes only outside the process (`stubFetch` on the frontend), depth that follows risk, jsdom asserts `data-*` and `aria-*` state rather than computed colours, fixtures never bypass the schema.
+### Test Writing (`standards/testing/test-writing.md`)
+How tests are written. Read in full before: what to test through, test names, `[Fact]` and `[Theory]`, fakes and the clock, test depth, jsdom state assertions, fixtures that bypass the schema.
 
 ---
 
@@ -122,9 +116,3 @@ Behaviour through the public surface, names that state the behaviour (no `should
 1. **Start Here**: Always read this INDEX.md first to understand what documentation exists
 2. **Product Context**: Read `requirements.md` for what the application is for
 3. **Standards**: This index only points to the standards: open and follow the specific standard files relevant to your task; don't rely on the index alone
-4. **Keep Updated**: Update documentation when making significant changes
-
-## Updating Documentation
-
-- Technical standards should be updated when team conventions evolve
-- Always update INDEX.md when adding, removing, or significantly changing documentation

@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-17-request-parsing-tested-over-a-real-2b55b2",
+  "label": "Request parsing tested over a real socket",
+  "line": "- Behaviour that depends on how the server parses raw bytes (empty header values, percent-encoded paths) is tested over a real socket (WebApplicationFactory on Kestrel port 0 plus a raw TCP or real HttpClient call), not the in-memory TestServer client — why: HttpClient silently drops an empty header value and the in-memory path skips Kestrel's parsing, so the test passes on a request the server never sees; where: any test of header, path or encoding handling in the minimal-API host; shown by: the empty Idempotency-Key case in CreateTicketTests and the /%61pi/ test",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/test-infrastructure.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"migrations/2026-12-17-backend-dotnet-rewrite","date":"2026-12-17","evidence":"groups 22 and 25"}
+  ]
+}

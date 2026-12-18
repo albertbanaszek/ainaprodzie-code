@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Retrofit.Ticket;
 
 namespace Retrofit.Tests;
 
@@ -114,6 +115,32 @@ public class OpenApiExportTests(RetrofitFactory factory)
         Assert.Equal(
             """[{"$ref":"#/components/schemas/NamedRef"},{"type":"null"}]""",
             team["anyOf"]!.ToJsonString());
+    }
+
+    /// The vocabularies are written out in `Platform/OpenApi.cs`, apart from the enums they mirror, so the contract keeps
+    /// them in step only through this test.
+    [Fact]
+    public async Task EnumVocabulariesInTheContractMatchTheEnums()
+    {
+        var document = await FetchAsync();
+        var summary = document["components"]!["schemas"]!["TicketSummary"]!["properties"]!;
+        var listParameters = document["paths"]!["/api/tickets"]!["get"]!["parameters"]!.AsArray();
+
+        AssertVocabulary<TicketStatus>(summary["status"], ListParameter(listParameters, "status"));
+        AssertVocabulary<TicketCategory>(summary["category"], ListParameter(listParameters, "category"));
+        AssertVocabulary<TicketPriority>(summary["priority"], ListParameter(listParameters, "priority"));
+    }
+
+    private static JsonNode? ListParameter(JsonArray parameters, string name) =>
+        parameters.Single(parameter => parameter!["name"]!.GetValue<string>() == name)!["schema"]!["items"];
+
+    private static void AssertVocabulary<TEnum>(params JsonNode?[] schemas)
+        where TEnum : struct, Enum
+    {
+        foreach (var schema in schemas)
+        {
+            Assert.Equal(Enum.GetNames<TEnum>(), schema!["enum"]!.AsArray().Select(value => value!.GetValue<string>()));
+        }
     }
 
     /// The document is the committed contract: the layout writer reproduces it, so the fields the .NET generator words
