@@ -52,3 +52,4 @@ frontend/dist/
 bin/
 obj/
 src/Retrofit/wwwroot/
+publish/
